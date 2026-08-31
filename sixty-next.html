@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>육십 관측소</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+/* ============================================================
+   육십 관측소 — 계기판 디자인 토큰
+   먹지(ink) 위 놋쇠 눈금 / 오행 = 광물 안료
+   ============================================================ */
+:root{
+  --ink:#0B0C10;
+  --ink-1:#101219;
+  --ink-2:#171A22;
+  --ink-3:#1F232C;
+  --line:rgba(232,226,212,.13);
+  --line-hi:rgba(232,226,212,.28);
+
+  --paper:#E8E2D4;
+  --paper-dim:#A29C90;
+  --paper-faint:#6B675E;
+
+  --brass:#B98C3F;
+  --brass-hi:#E0B96C;
+  --brass-glow:rgba(185,140,63,.18);
+
+  --mok:#6E9E6B;   /* 木 녹청 */
+  --hwa:#C4553D;   /* 火 진사 */
+  --to:#B98C3F;    /* 土 황토 */
+  --geum:#9BA6B2;  /* 金 백동 */
+  --su:#4A7BB0;    /* 水 청화 */
+
+  --ok:#6E9E6B;
+  --warn:#C99A3C;
+  --crit:#C4553D;
+
+  --rail:88px;
+  --serif:"Gowun Batang", "Nanum Myeongjo", "Apple SD Gothic Neo", serif;
+  --sans:"Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --step:.14s cubic-bezier(.22,.61,.36,1);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--sans);
+  font-weight:300;
+  font-size:15px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+
+/* 먹지 질감 + 계기 조명 */
+.ground{position:fixed;inset:0;pointer-events:none;z-index:0}
+.ground::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(120% 80% at 12% -10%, rgba(185,140,63,.10), transparent 60%),
+    radial-gradient(90% 70% at 100% 110%, rgba(74,123,176,.09), transparent 60%);
+}
+.ground::after{
+  content:"";position:absolute;inset:0;opacity:.5;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(232,226,212,.022) 0 1px, transparent 1px 3px);
+}
+
+/* ── 좌측 관측 레일 ───────────────────────────────── */
+.rail{
+  position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:30;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg, var(--ink-1), var(--ink));
+  display:flex;flex-direction:column;align-items:center;
+  padding:18px 0 14px;
+}
+.rail__mark{
+  font-family:var(--serif);font-size:12px;letter-spacing:.42em;line-height:1;
+  color:var(--brass);writing-mode:vertical-rl;text-orientation:upright;
+  padding-bottom:24px;opacity:.85;flex:none;
+}
+.rail__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;flex:1;width:100%}
+.railbtn{
+  all:unset;box-sizing:border-box;display:block;width:100%;
+  padding:16px 0;cursor:pointer;position:relative;text-align:center;
+  transition:background var(--step);
+}
+.railbtn:hover{background:rgba(232,226,212,.04)}
+.railbtn:focus-visible{outline:1px solid var(--brass-hi);outline-offset:-3px}
+.railbtn__glyph{
+  font-family:var(--serif);font-size:26px;line-height:1;
+  color:var(--paper-faint);transition:color var(--step), text-shadow var(--step);
+  display:block;
+}
+.railbtn__ko{
+  display:block;margin-top:7px;font-family:var(--mono);
+  font-size:8.5px;letter-spacing:.14em;color:var(--paper-faint);
+  transition:color var(--step);
+}
+.railbtn[aria-selected="true"] .railbtn__glyph{color:var(--brass-hi);text-shadow:0 0 18px var(--brass-glow)}
+.railbtn[aria-selected="true"] .railbtn__ko{color:var(--paper-dim)}
+.railbtn[aria-selected="true"]::before{
+  content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;background:var(--brass-hi);
+}
+.railbtn__tick{
+  position:absolute;right:0;top:50%;width:9px;height:1px;background:var(--line-hi);transform:translateY(-50%);
+}
+.rail__foot{font-family:var(--mono);font-size:8px;letter-spacing:.1em;color:var(--paper-faint);writing-mode:vertical-rl}
+
+/* ── 상단 사주 계기 ───────────────────────────────── */
+.deck{
+  position:fixed;left:var(--rail);right:0;top:0;height:84px;z-index:20;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(16,18,25,.97), rgba(11,12,16,.9));
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;gap:26px;padding:0 26px;
+}
+.deck__id{min-width:0}
+.deck__name{font-family:var(--serif);font-size:17px;letter-spacing:.02em;white-space:nowrap}
+.deck__meta{font-family:var(--mono);font-size:10px;color:var(--paper-faint);letter-spacing:.06em;white-space:nowrap}
+.pillars{display:flex;gap:6px;margin-left:auto}
+.pillar{
+  width:52px;border:1px solid var(--line);background:var(--ink-2);
+  padding:6px 0 7px;text-align:center;position:relative;
+}
+.pillar__label{font-family:var(--mono);font-size:8px;color:var(--paper-faint);letter-spacing:.1em}
+.pillar__gz{font-family:var(--serif);font-size:19px;line-height:1.15;display:block}
+.pillar--day{border-color:var(--brass);box-shadow:0 0 0 1px rgba(185,140,63,.25) inset}
+.pillar--day .pillar__label{color:var(--brass)}
+.btn-edit{
+  all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--mono);font-size:10px;
+  letter-spacing:.1em;color:var(--paper-dim);border:1px solid var(--line-hi);
+  padding:8px 12px;transition:all var(--step);white-space:nowrap;
+}
+.btn-edit:hover{color:var(--ink);background:var(--brass-hi);border-color:var(--brass-hi)}
+.btn-edit:focus-visible{outline:1px solid var(--brass-hi);outline-offset:2px}
+
+/* ── 스테이지 ─────────────────────────────────────── */
+.stagewrap{position:absolute;left:var(--rail);right:0;top:84px;bottom:0;z-index:10;overflow:hidden}
+.stage{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:26px 30px 44px;
+  opacity:0;visibility:hidden;transform:translateY(14px);
+  transition:opacity .32s ease, transform .32s cubic-bezier(.22,.61,.36,1), visibility .32s;
+}
+.stage.is-on{opacity:1;visibility:visible;transform:none}
+.stage::-webkit-scrollbar{width:9px}
+.stage::-webkit-scrollbar-thumb{background:var(--ink-3);border:3px solid var(--ink)}
+
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.head__glyph{font-family:var(--serif);font-size:44px;line-height:.9;color:var(--brass);opacity:.55}
+.head__t{font-family:var(--serif);font-size:29px;line-height:1.15;margin:0}
+.head__s{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--paper-faint);text-transform:uppercase}
+.head__note{margin-left:auto;max-width:330px;font-size:12.5px;color:var(--paper-dim);line-height:1.6}
+
+.lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--paper-faint);text-transform:uppercase;display:block;margin-bottom:9px}
+.panel{border:1px solid var(--line);background:var(--ink-1);padding:18px}
+.panel--raise{background:var(--ink-2)}
+
+/* ══ 昔 · 타임머신 ═══════════════════════════════════ */
+.tm{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+.river{border:1px solid var(--line);background:var(--ink-1);padding:14px 16px 6px;position:relative;user-select:none}
+.river svg{display:block;width:100%;height:auto;cursor:ew-resize;touch-action:none}
+.river__hint{font-family:var(--mono);font-size:9.5px;color:var(--paper-faint);letter-spacing:.08em;padding:4px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+.river__hint kbd{font-family:var(--mono);border:1px solid var(--line-hi);padding:0 4px;color:var(--paper-dim)}
+
+.readout{margin-top:18px;border:1px solid var(--line);background:var(--ink-1)}
+.readout__bar{display:flex;align-items:baseline;gap:20px;padding:15px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bigyear{font-family:var(--mono);font-size:46px;font-weight:500;line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bigage{font-family:var(--mono);font-size:12px;color:var(--paper-dim);letter-spacing:.08em}
+.gzchip{display:flex;flex-direction:column;gap:2px}
+.gzchip b{font-family:var(--serif);font-size:22px;font-weight:400;line-height:1}
+.gzchip span{font-family:var(--mono);font-size:9px;color:var(--paper-faint);letter-spacing:.12em}
+.tenGod{margin-left:auto;text-align:right}
+.tenGod b{font-family:var(--serif);font-size:21px;display:block;color:var(--brass-hi)}
+.tenGod span{font-family:var(--mono);font-size:9px;color:var(--paper-faint);letter-spacing:.12em}
+.readout__body{padding:18px}
+.narr{font-size:14.5px;line-height:1.85;min-height:5.6em;max-width:64ch}
+.narr em{font-style:normal;color:var(--brass-hi);border-bottom:1px solid rgba(224,185,108,.34);padding-bottom:1px}
+.narr .cursor{display:inline-block;width:7px;height:15px;background:var(--brass-hi);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.echo{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.echo__chip{
+  all:unset;box-sizing:border-box;cursor:pointer;font-family:var(--mono);font-size:11px;
+  border:1px solid var(--line-hi);padding:5px 10px;color:var(--paper-dim);transition:all var(--step);
+}
+.echo__chip:hover{border-color:var(--brass-hi);color:var(--brass-hi)}
+.echo__chip:focus-visible{outline:1px solid var(--brass-hi);outline-offset:2px}
+
+.log__list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:1px;max-height:230px;overflow-y:auto}
+.log__item{display:flex;gap:10px;align-items:baseline;padding:9px 10px;background:var(--ink-2);border-left:2px solid var(--brass);cursor:pointer;transition:background var(--step)}
+.log__item:hover{background:var(--ink-3)}
+.log__yr{font-family:var(--mono);font-size:11px;color:var(--brass-hi);font-variant-numeric:tabular-nums}
+.log__tx{font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log__del{all:unset;cursor:pointer;color:var(--paper-faint);font-family:var(--mono);font-size:12px;padding:0 2px}
+.log__del:hover{color:var(--crit)}
+.log__empty{font-size:12.5px;color:var(--paper-faint);line-height:1.7;padding:10px 0 14px}
+
+.field{display:block;margin-bottom:11px}
+.field input[type="text"], .field input[type="date"], .field input[type="number"], .field select, .field textarea{
+  width:100%;background:var(--ink);border:1px solid var(--line-hi);color:var(--paper);
+  font-family:var(--sans);font-size:13.5px;padding:9px 11px;border-radius:0;
+}
+.field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--brass-hi);box-shadow:0 0 0 3px var(--brass-glow)}
+.kindrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.kind{
+  all:unset;box-sizing:border-box;cursor:pointer;font-size:11.5px;padding:5px 9px;
+  border:1px solid var(--line-hi);color:var(--paper-dim);transition:all var(--step);
+}
+.kind[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:#14100A;font-weight:500}
+.kind:focus-visible{outline:1px solid var(--brass-hi);outline-offset:2px}
+.btn{
+  all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;padding:11px;
+  border:1px solid var(--brass);color:var(--brass-hi);transition:all var(--step);
+}
+.btn:hover{background:var(--brass);color:#14100A}
+.btn:focus-visible{outline:1px solid var(--brass-hi);outline-offset:2px}
+
+/* ══ 今 · Current Chapter ════════════════════════════ */
+.cc{display:grid;grid-template-columns:minmax(330px,.85fr) minmax(0,1.15fr);gap:26px;align-items:start}
+.dial{border:1px solid var(--line);background:var(--ink-1);padding:16px}
+.dial svg{display:block;width:100%;height:auto}
+.dial__ring{transform-origin:50% 50%}
+.spin-slow{animation:spin 240s linear infinite}
+.spin-mid{animation:spin 90s linear infinite reverse}
+.spin-fast{animation:spin 34s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dial__stat{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:14px;background:var(--line)}
+.dial__cell{background:var(--ink-1);padding:11px 12px}
+.dial__cell b{display:block;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums;color:var(--brass-hi)}
+.dial__cell span{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--paper-faint)}
+
+.ctx{border:1px solid var(--line);background:var(--ink-1);padding:16px;margin-bottom:18px}
+.guides{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.guide{background:var(--ink-1);padding:17px 18px;position:relative;transition:background var(--step)}
+.guide:hover{background:var(--ink-2)}
+.guide__k{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.guide__k i{width:6px;height:6px;border-radius:50%;flex:none;font-style:normal}
+.guide__k span{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--paper-dim)}
+.guide__h{font-family:var(--serif);font-size:17.5px;line-height:1.45;margin:0 0 8px}
+.guide__p{font-size:13px;line-height:1.75;color:var(--paper-dim);margin:0}
+.guide--task{grid-column:1 / -1;background:var(--ink-2)}
+.guide--task .guide__h{font-size:21px;color:var(--brass-hi)}
+.guide--task .guide__p{color:var(--paper)}
+
+/* ══ 問 · Saju Advisor ══════════════════════════════ */
+.adv{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.talk{border:1px solid var(--line);background:var(--ink-1);display:flex;flex-direction:column;height:min(560px,66vh)}
+.talk__scroll{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:17px}
+.msg{display:flex;gap:12px;max-width:78%}
+.msg--me{align-self:flex-end;flex-direction:row-reverse}
+.orb{
+  width:28px;height:28px;flex:none;border-radius:50%;border:1px solid var(--brass);
+  display:grid;place-items:center;font-family:var(--serif);font-size:13px;color:var(--brass-hi);
+  background:radial-gradient(circle at 34% 30%, rgba(185,140,63,.42), transparent 70%);
+}
+.msg--me .orb{border-color:var(--line-hi);color:var(--paper-dim);background:var(--ink-2)}
+.bubble{font-size:13.8px;line-height:1.8;padding:11px 14px;background:var(--ink-2);border:1px solid var(--line)}
+.msg--me .bubble{background:rgba(185,140,63,.11);border-color:rgba(185,140,63,.3)}
+.bubble b{color:var(--brass-hi);font-weight:500}
+.bubble .q{font-family:var(--serif);font-size:16px;line-height:1.6;display:block}
+.dots span{display:inline-block;width:4px;height:4px;background:var(--paper-faint);border-radius:50%;margin-right:3px;animation:bob .9s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+.talk__form{display:flex;gap:0;border-top:1px solid var(--line)}
+.talk__form input{
+  flex:1;background:transparent;border:0;color:var(--paper);font-family:var(--sans);
+  font-size:14px;padding:15px 18px;
+}
+.talk__form input:focus{outline:none;background:rgba(232,226,212,.03)}
+.talk__form button{
+  all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+  padding:0 20px;color:var(--brass-hi);border-left:1px solid var(--line);transition:all var(--step);
+}
+.talk__form button:hover{background:var(--brass);color:#14100A}
+.talk__form button:focus-visible{outline:1px solid var(--brass-hi);outline-offset:-3px}
+
+.funnel{border:1px solid var(--line);background:var(--ink-1);padding:16px;margin-bottom:16px}
+.fstep{display:flex;gap:11px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.fstep:last-child{border-bottom:0}
+.fstep__n{font-family:var(--mono);font-size:9px;color:var(--paper-faint);padding-top:4px;letter-spacing:.1em}
+.fstep__b{flex:1;min-width:0}
+.fstep__t{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--paper-faint);display:block}
+.fstep__v{font-family:var(--serif);font-size:15px;color:var(--paper-faint);transition:color var(--step)}
+.fstep.is-set .fstep__v{color:var(--brass-hi)}
+.fstep.is-set .fstep__n{color:var(--brass)}
+
+.memo{border:1px solid var(--line);background:var(--ink-1);padding:16px}
+.memo__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:210px;overflow-y:auto}
+.memo__li{display:flex;gap:9px;font-size:12px;line-height:1.55;color:var(--paper-dim);padding:8px 10px;background:var(--ink-2);border-left:2px solid var(--su)}
+.memo__li b{font-family:var(--mono);font-size:10px;color:var(--paper-faint);flex:none}
+.memo__li--evt{border-left-color:var(--brass)}
+
+/* ══ 財 · 투자 팔자 ═════════════════════════════════ */
+.tick{
+  display:flex;gap:0;border:1px solid var(--line);background:var(--ink-1);
+  overflow:hidden;margin-bottom:20px;
+}
+.tick__k{
+  font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--paper-faint);
+  padding:11px 14px;border-right:1px solid var(--line);white-space:nowrap;flex:none;align-self:center;
+}
+.tick__rail{flex:1;overflow:hidden;position:relative;height:38px}
+.tick__run{position:absolute;top:0;left:0;display:flex;align-items:center;height:38px;gap:34px;white-space:nowrap;animation:run 34s linear infinite;padding-left:18px}
+@keyframes run{to{transform:translateX(-50%)}}
+.tick__i{font-family:var(--mono);font-size:11.5px;color:var(--paper-dim);font-variant-numeric:tabular-nums}
+.tick__i b{color:var(--paper);font-weight:500;margin-right:7px;font-family:var(--sans);font-size:12px}
+.up{color:var(--hwa)}.down{color:var(--su)}
+
+.inv{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr);gap:26px;align-items:start}
+.radar{border:1px solid var(--line);background:var(--ink-1);padding:14px}
+.radar svg{display:block;width:100%;height:auto}
+.traits{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:14px}
+.trait{background:var(--ink-1);padding:10px 13px;display:grid;grid-template-columns:74px 1fr 40px;gap:11px;align-items:center;cursor:pointer;transition:background var(--step)}
+.trait:hover,.trait.is-hot{background:var(--ink-2)}
+.trait__n{font-size:12.5px}
+.trait__bar{height:3px;background:var(--ink-3);position:relative;overflow:hidden}
+.trait__fill{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .9s cubic-bezier(.22,.61,.36,1)}
+.trait__v{font-family:var(--mono);font-size:11px;text-align:right;color:var(--paper-dim);font-variant-numeric:tabular-nums}
+
+.verdict{border:1px solid var(--line);background:var(--ink-1);padding:18px;margin-bottom:18px}
+.verdict__h{font-family:var(--serif);font-size:19px;margin:0 0 8px;color:var(--brass-hi)}
+.verdict__p{font-size:13.5px;line-height:1.8;color:var(--paper-dim);margin:0;max-width:62ch}
+
+.deal{border:1px solid var(--line);background:var(--ink-1);padding:18px}
+.deal__meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+.deal__n{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--paper-faint)}
+.deal__q{font-family:var(--serif);font-size:18px;line-height:1.55;margin:0 0 6px}
+.deal__ctx{font-size:12.5px;color:var(--paper-dim);margin:0 0 15px;line-height:1.7}
+.opts{display:flex;flex-direction:column;gap:7px}
+.opt{
+  all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:11px;align-items:flex-start;
+  padding:12px 14px;border:1px solid var(--line-hi);transition:all var(--step);
+}
+.opt:hover{border-color:var(--brass-hi);background:var(--ink-2)}
+.opt:focus-visible{outline:1px solid var(--brass-hi);outline-offset:2px}
+.opt__k{font-family:var(--mono);font-size:10px;color:var(--brass);padding-top:3px;flex:none}
+.opt__t{font-size:13.5px;line-height:1.6}
+.opt[disabled]{cursor:default;opacity:.42}
+.opt.is-pick{border-color:var(--brass-hi);background:rgba(185,140,63,.1);opacity:1}
+.judge{margin-top:15px;padding:14px 16px;border-left:2px solid var(--brass);background:var(--ink-2);font-size:13px;line-height:1.8}
+.judge b{color:var(--brass-hi);font-weight:500}
+.judge__tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;display:block;margin-bottom:6px}
+.tag-match{color:var(--ok)}.tag-risk{color:var(--crit)}.tag-mid{color:var(--warn)}
+
+/* ── 생년월일 시트 ───────────────────────────────── */
+.veil{position:fixed;inset:0;background:rgba(5,6,9,.78);z-index:60;opacity:0;visibility:hidden;transition:all .24s;backdrop-filter:blur(3px)}
+.veil.is-on{opacity:1;visibility:visible}
+.sheet{
+  position:fixed;z-index:61;top:50%;left:50%;transform:translate(-50%,-46%) scale(.98);
+  width:min(400px,92vw);background:var(--ink-1);border:1px solid var(--line-hi);
+  padding:24px;opacity:0;visibility:hidden;transition:all .24s cubic-bezier(.22,.61,.36,1);
+}
+.sheet.is-on{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+.sheet h2{font-family:var(--serif);font-size:20px;margin:0 0 4px}
+.sheet p{font-size:12px;color:var(--paper-faint);margin:0 0 18px;line-height:1.6}
+.sheet__row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;border:1px solid var(--line-hi)}
+.seg button{
+  all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;padding:9px 0;
+  font-size:13px;color:var(--paper-dim);transition:all var(--step);
+}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#14100A;font-weight:500}
+.seg button:focus-visible{outline:1px solid var(--brass-hi);outline-offset:-3px}
+
+.foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--paper-faint);line-height:1.9}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+@media (max-width:1080px){
+  .tm,.cc,.adv,.inv{grid-template-columns:1fr}
+  .head__note{margin-left:0;max-width:none}
+}
+@media (max-width:760px){
+  :root{--rail:0px}
+  body{overflow:auto}
+  .rail{
+    left:0;right:0;top:auto;bottom:0;width:auto;height:62px;flex-direction:row;
+    border-right:0;border-top:1px solid var(--line);padding:0;
+  }
+  .rail__mark,.rail__foot{display:none}
+  .rail__list{flex-direction:row;gap:0}
+  .railbtn{padding:8px 0}
+  .railbtn__glyph{font-size:20px}
+  .railbtn[aria-selected="true"]::before{left:10px;right:10px;top:0;bottom:auto;width:auto;height:2px}
+  .railbtn__tick{display:none}
+  .deck{height:auto;flex-wrap:wrap;padding:12px 16px;gap:12px}
+  .pillars{margin-left:0;width:100%;justify-content:space-between}
+  .pillar{flex:1}
+  .stagewrap{position:static;padding-bottom:70px}
+  .stage{position:static;display:none;padding:20px 16px 30px;height:auto}
+  .stage.is-on{display:block;transform:none}
+  .guides{grid-template-columns:1fr}
+  .talk{height:70vh}
+  .bigyear{font-size:38px}
+  .msg{max-width:92%}
+}
+</style>
+</head>
+<body>
+<div class="ground" aria-hidden="true"></div>
+
+<nav class="rail" aria-label="관측 항목">
+  <span class="rail__mark">六十 觀測</span>
+  <ul class="rail__list" role="tablist" aria-orientation="vertical">
+    <li role="presentation"><button class="railbtn" role="tab" id="tab-0" aria-controls="st-0" aria-selected="true" data-go="0"><span class="railbtn__glyph">昔</span><span class="railbtn__ko">타임머신</span><i class="railbtn__tick"></i></button></li>
+    <li role="presentation"><button class="railbtn" role="tab" id="tab-1" aria-controls="st-1" aria-selected="false" data-go="1"><span class="railbtn__glyph">今</span><span class="railbtn__ko">현재장</span><i class="railbtn__tick"></i></button></li>
+    <li role="presentation"><button class="railbtn" role="tab" id="tab-2" aria-controls="st-2" aria-selected="false" data-go="2"><span class="railbtn__glyph">問</span><span class="railbtn__ko">상담</span><i class="railbtn__tick"></i></button></li>
+    <li role="presentation"><button class="railbtn" role="tab" id="tab-3" aria-controls="st-3" aria-selected="false" data-go="3"><span class="railbtn__glyph">財</span><span class="railbtn__ko">투자팔자</span><i class="railbtn__tick"></i></button></li>
+  </ul>
+  <span class="rail__foot">PROTOTYPE</span>
+</nav>
+
+<header class="deck">
+  <div class="deck__id">
+    <div class="deck__name" id="deckName">이름 없음</div>
+    <div class="deck__meta" id="deckMeta">생년월일을 입력하세요</div>
+  </div>
+  <div class="pillars" id="pillars" aria-label="사주 네 기둥"></div>
+  <button class="btn-edit" id="openSheet">사주 입력</button>
+</header>
+
+<div class="stagewrap">
+
+<!-- ═══════════════ 昔 ═══════════════ -->
+<section class="stage is-on" id="st-0" role="tabpanel" aria-labelledby="tab-0">
+  <div class="head">
+    <span class="head__glyph">昔</span>
+    <div>
+      <span class="head__s">Time Machine</span>
+      <h1 class="head__t">AI와 함께하는 타임머신</h1>
+    </div>
+    <p class="head__note">시간의 강을 끌어 옮기면 그 해의 대운·세운이 열립니다. 사건을 기록하면 “왜 그때 힘들었는지”와 “같은 흐름이 다시 왔을 때 무엇을 다르게 할지”가 이어집니다.</p>
+  </div>
+
+  <div class="tm">
+    <div>
+      <div class="river">
+        <div class="river__hint">
+          <span>강을 끌어 옮기세요</span>
+          <span><kbd>←</kbd><kbd>→</kbd> 한 해씩</span>
+          <span>휠 · 스크롤</span>
+        </div>
+        <svg id="riverSvg" viewBox="0 0 1000 210" preserveAspectRatio="none" role="img" aria-label="대운 흐름 타임라인"></svg>
+      </div>
+
+      <div class="readout">
+        <div class="readout__bar">
+          <div>
+            <div class="bigyear" id="tmYear">————</div>
+            <div class="bigage" id="tmAge">—</div>
+          </div>
+          <div class="gzchip"><b id="tmDaeun">—</b><span>대운 10년</span></div>
+          <div class="gzchip"><b id="tmSeun">—</b><span>세운 1년</span></div>
+          <div class="tenGod"><b id="tmGod">—</b><span id="tmGodEn">TEN GOD</span></div>
+        </div>
+        <div class="readout__body">
+          <div class="narr" id="tmNarr"></div>
+          <div class="echo" id="tmEcho" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <span class="lab">기록된 사건</span>
+        <ul class="log__list" id="tmLog"></ul>
+        <div class="log__empty" id="tmLogEmpty">아직 기록이 없습니다. 아래에서 그 해에 있었던 일을 한 줄로 남겨보세요. 상담(問)에서도 이 기억을 이어서 씁니다.</div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <span class="lab" id="tmAddLab">사건 기록</span>
+        <div class="kindrow" id="tmKinds"></div>
+        <label class="field"><input type="text" id="tmText" placeholder="예: 회사를 나왔다 / 오래 만난 사람과 헤어졌다" maxlength="60"></label>
+        <button class="btn" id="tmAdd">이 해에 기록하기</button>
+      </div>
+    </aside>
+  </div>
+  <p class="foot">TIME MACHINE · 대운/세운 간지와 일간(日干)의 십성 관계로 해석을 생성합니다 · 프로토타입 데모</p>
+</section>
+
+<!-- ═══════════════ 今 ═══════════════ -->
+<section class="stage" id="st-1" role="tabpanel" aria-labelledby="tab-1">
+  <div class="head">
+    <span class="head__glyph">今</span>
+    <div>
+      <span class="head__s">Current Chapter</span>
+      <h1 class="head__t">지금 이 장(章)</h1>
+    </div>
+    <p class="head__note">운세를 ‘정보’가 아니라 ‘행동 가이드’로 바꿉니다. 지금의 대운·세운에 당신의 현실 상황을 얹어, 오늘 할 일 하나를 정합니다.</p>
+  </div>
+
+  <div class="cc">
+    <div>
+      <div class="dial">
+        <svg id="dialSvg" viewBox="0 0 400 400" role="img" aria-label="대운 세운 월운 계기"></svg>
+      </div>
+      <div class="dial__stat" id="ccStat"></div>
+    </div>
+
+    <div>
+      <div class="ctx">
+        <span class="lab">지금 당신의 현실</span>
+        <div class="kindrow" id="ccScenes"></div>
+        <label class="field" style="margin:0">
+          <input type="text" id="ccWorry" placeholder="지금 가장 신경 쓰이는 일을 한 줄로 (선택)" maxlength="50">
+        </label>
+      </div>
+      <div class="guides" id="ccGuides"></div>
+      <p class="foot">CURRENT CHAPTER · 대운 십성 × 세운 십성 × 현실 상황을 곱해 행동 지침을 만듭니다</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 問 ═══════════════ -->
+<section class="stage" id="st-2" role="tabpanel" aria-labelledby="tab-2">
+  <div class="head">
+    <span class="head__glyph">問</span>
+    <div>
+      <span class="head__s">Saju Advisor</span>
+      <h1 class="head__t">먼저 묻는 상담가</h1>
+    </div>
+    <p class="head__note">태그를 고르지 않습니다. 상담가가 먼저 묻고, 세 번에 걸쳐 문제를 좁힌 뒤에야 사주·대운·당신의 사건 기록을 근거로 답합니다.</p>
+  </div>
+
+  <div class="adv">
+    <div class="talk">
+      <div class="talk__scroll" id="advScroll" aria-live="polite"></div>
+      <form class="talk__form" id="advForm">
+        <input type="text" id="advInput" placeholder="편하게 적어주세요" autocomplete="off" maxlength="120">
+        <button type="submit">보내기</button>
+      </form>
+    </div>
+
+    <aside>
+      <div class="funnel">
+        <span class="lab">좁혀지는 문제</span>
+        <div class="fstep" id="fs-0"><span class="fstep__n">壹</span><div class="fstep__b"><span class="fstep__t">영역</span><span class="fstep__v">—</span></div></div>
+        <div class="fstep" id="fs-1"><span class="fstep__n">貳</span><div class="fstep__b"><span class="fstep__t">상황</span><span class="fstep__v">—</span></div></div>
+        <div class="fstep" id="fs-2"><span class="fstep__n">參</span><div class="fstep__b"><span class="fstep__t">진짜 두려운 것</span><span class="fstep__v">—</span></div></div>
+      </div>
+      <div class="memo">
+        <span class="lab">상담가의 기억</span>
+        <ul class="memo__list" id="advMemo"></ul>
+      </div>
+    </aside>
+  </div>
+  <p class="foot">SAJU ADVISOR · LLM + RAG + Few-shot + User Memory + Saju Engine (데모에서는 규칙 기반으로 대체)</p>
+</section>
+
+<!-- ═══════════════ 財 ═══════════════ -->
+<section class="stage" id="st-3" role="tabpanel" aria-labelledby="tab-3">
+  <div class="head">
+    <span class="head__glyph">財</span>
+    <div>
+      <span class="head__s">Investor Nature</span>
+      <h1 class="head__t">사주 속에 숨어있는 내 투자 팔자</h1>
+    </div>
+    <p class="head__note">종목을 점치지 않습니다. 돈 앞에서 당신이 반복하는 다섯 가지 버릇을 재고, 실제 장세를 얹어 결정 순간에 개입합니다.</p>
+  </div>
+
+  <div class="tick">
+    <span class="tick__k">서울경제 마켓 · 예시 데이터</span>
+    <div class="tick__rail"><div class="tick__run" id="tickRun"></div></div>
+  </div>
+
+  <div class="inv">
+    <div>
+      <div class="radar"><svg id="radarSvg" viewBox="0 0 340 320" role="img" aria-label="투자 성향 오각형"></svg></div>
+      <div class="traits" id="invTraits"></div>
+    </div>
+    <div>
+      <div class="verdict">
+        <span class="lab">돈을 대하는 패턴</span>
+        <h3 class="verdict__h" id="invTitle">—</h3>
+        <p class="verdict__p" id="invBody">—</p>
+      </div>
+      <div class="deal" id="invDeal"></div>
+      <p class="foot">SAJU LENS + MARKET REALITY + DECISION CHECK · 투자 자문이 아닌 자기이해 도구입니다</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH">
+  <h2 id="sheetH">사주 입력</h2>
+  <p>양력 기준. 네 기둥과 대운을 계산해 네 기능 전체에 반영합니다.</p>
+  <label class="field"><span class="lab">이름</span><input type="text" id="inName" placeholder="이름 또는 별칭" maxlength="12"></label>
+  <label class="field"><span class="lab">생년월일 (양력)</span><input type="date" id="inDate" min="1920-01-01" max="2026-12-31"></label>
+  <div class="sheet__row">
+    <label class="field"><span class="lab">태어난 시</span><select id="inHour"></select></label>
+    <div class="field"><span class="lab">성별</span>
+      <div class="seg" id="inSex"><button type="button" data-sex="M" aria-pressed="true">남</button><button type="button" data-sex="F" aria-pressed="false">여</button></div>
+    </div>
+  </div>
+  <button class="btn" id="applyBirth" style="margin-top:8px">계기 보정하기</button>
+</div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════
+   1. 사주 엔진 — 간지 / 오행 / 십성 / 대운
+   ═══════════════════════════════════════════════════════════ */
+const STEM   = ["갑","을","병","정","무","기","경","신","임","계"];
+const STEM_H = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const BR     = ["자","축","인","묘","진","사","오","미","신","유","술","해"];
+const BR_H   = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const STEM_EL = ["목","목","화","화","토","토","금","금","수","수"];
+const BR_EL   = ["수","토","목","목","토","화","화","토","금","금","토","수"];
+const STEM_YIN = [0,1,0,1,0,1,0,1,0,1];
+
+const EL = {
+  목:{ko:"목", h:"木", css:"var(--mok)",  hex:"#6E9E6B", mood:"뻗어나감"},
+  화:{ko:"화", h:"火", css:"var(--hwa)",  hex:"#C4553D", mood:"타오름"},
+  토:{ko:"토", h:"土", css:"var(--to)",   hex:"#B98C3F", mood:"머무름"},
+  금:{ko:"금", h:"金", css:"var(--geum)", hex:"#9BA6B2", mood:"베어냄"},
+  수:{ko:"수", h:"水", css:"var(--su)",   hex:"#4A7BB0", mood:"스며듦"}
+};
+const GEN = {목:"화", 화:"토", 토:"금", 금:"수", 수:"목"};   // 생
+const CTL = {목:"토", 토:"수", 수:"화", 화:"금", 금:"목"};   // 극
+const el = s => EL[s];
+
+/* 십성: 일간 기준 대상 오행/음양의 관계 */
+function tenGod(dayStemIdx, targetElem, targetYin){
+  const me = STEM_EL[dayStemIdx], myYin = STEM_YIN[dayStemIdx];
+  const same = (targetYin === myYin);
+  if(targetElem === me)          return same ? "비견" : "겁재";
+  if(GEN[me] === targetElem)     return same ? "식신" : "상관";
+  if(CTL[me] === targetElem)     return same ? "편재" : "정재";
+  if(CTL[targetElem] === me)     return same ? "편관" : "정관";
+  return same ? "편인" : "정인";
+}
+const GOD_GROUP = g => ({비견:"비겁",겁재:"비겁",식신:"식상",상관:"식상",편재:"재성",정재:"재성",편관:"관성",정관:"관성",편인:"인성",정인:"인성"}[g]);
+const GOD_EN = {비겁:"SELF / PEERS", 식상:"OUTPUT / VOICE", 재성:"WEALTH / GRIP", 관성:"ORDER / PRESSURE", 인성:"SUPPORT / STUDY"};
+
+const D0 = Date.UTC(2000,0,1);           // 2000-01-01 = 무오일(60간지 54)
+const DAY_ANCHOR = 54;
+const dayNo = d => Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) - D0)/86400000);
+const gz = i => ({s:((i%10)+10)%10, b:((i%12)+12)%12});
+const gzName = o => STEM[o.s]+BR[o.b];
+const gzHanja = o => STEM_H[o.s]+BR_H[o.b];
+
+/* 절기 근사 — 각 월의 절입일(양력) */
+const TERM_DAY = [5,4,6,5,6,6,7,8,8,8,7,7]; // 1월소한5 …12월대설7
+function solarMonthIndex(d){            // 0 = 寅월(입춘~)
+  const m = d.getMonth(), day = d.getDate();
+  let k = (day >= TERM_DAY[m]) ? m : (m+11)%12;   // 절입 전이면 이전 월
+  return ((k - 1) + 12) % 12;           // 1월(丑=k1) 기준 정렬 → 寅=0
+}
+function buildChart(birth, sex){
+  const d = birth;
+  const beforeIpchun = (d.getMonth() < 1) || (d.getMonth() === 1 && d.getDate() < 4);
+  const solarYear = beforeIpchun ? d.getFullYear()-1 : d.getFullYear();
+  const yi = ((solarYear - 4) % 60 + 60) % 60;
+  const Y = gz(yi);
+
+  const mIdx = solarMonthIndex(d);                    // 0=寅
+  const monthBranch = (mIdx + 2) % 12;
+  const monthStem = ((Y.s % 5) * 2 + 2 + mIdx) % 10;  // 五虎遁
+  const M = {s:monthStem, b:monthBranch};
+
+  const di = ((DAY_ANCHOR + dayNo(d)) % 60 + 60) % 60;
+  const D = gz(di);
+
+  const hr = d.getHours();
+  const hourBranch = Math.floor(((hr + 1) % 24) / 2);
+  const hourStem = ((D.s % 5) * 2 + hourBranch) % 10; // 五鼠遁
+  const H = {s:hourStem, b:hourBranch};
+
+  /* 오행 분포 */
+  const count = {목:0,화:0,토:0,금:0,수:0};
+  [Y,M,D,H].forEach(p => { count[STEM_EL[p.s]] += 1.1; count[BR_EL[p.b]] += 1; });
+
+  /* 대운: 년간 음양 × 성별 → 순행/역행 */
+  const yangYear = STEM_YIN[Y.s] === 0;
+  const forward = (yangYear && sex === "M") || (!yangYear && sex === "F");
+  const term = new Date(d.getFullYear(), d.getMonth(), TERM_DAY[d.getMonth()]);
+  let gap = Math.abs(Math.round((d - term)/86400000));
+  const startAge = Math.max(1, Math.min(10, Math.round(gap/3) || 3));
+
+  const monthSix = ((()=>{ // 월주의 60갑자 index
+      for(let i=0;i<60;i++){ const g=gz(i); if(g.s===M.s && g.b===M.b) return i; } return 0;
+  })());
+  const luck = [];
+  for(let i=1;i<=9;i++){
+    const idx = ((monthSix + (forward ? i : -i)) % 60 + 60) % 60;
+    luck.push({ age:startAge + (i-1)*10, gz:gz(idx) });
+  }
+  return {birth:d, sex, Y,M,D,H, count, forward, startAge, luck,
+          dayStem:D.s, dayEl:STEM_EL[D.s], dayYin:STEM_YIN[D.s]};
+}
+const yearGZ = y => gz(((y - 4) % 60 + 60) % 60);
+function luckAt(ch, year){
+  const age = year - ch.birth.getFullYear() + 1;   // 세는나이
+  let cur = null;
+  for(const L of ch.luck){ if(age >= L.age) cur = L; }
+  return cur || {age:0, gz:ch.M};
+}
+function godOfGZ(ch, g){
+  const gs = tenGod(ch.dayStem, STEM_EL[g.s], STEM_YIN[g.s]);
+  return {full:gs, group:GOD_GROUP(gs), elem:STEM_EL[g.s], brElem:BR_EL[g.b]};
+}
+
+/* ═══════════════════════════════════════════════════════════
+   2. 상태
+   ═══════════════════════════════════════════════════════════ */
+const KEY = "sixty.next.v1";
+const store = {
+  name:"", birth:"1991-04-17", hour:9, sex:"M",
+  events:[],            /* {year, kind, text} */
+  memos:[],             /* {tag, text} */
+  scene:"직장",
+  picks:{}
+};
+try{ const raw = localStorage.getItem(KEY); if(raw) Object.assign(store, JSON.parse(raw)); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} };
+
+let CH = null, curYear = new Date().getFullYear();
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function rebuild(){
+  const [y,m,dd] = store.birth.split("-").map(Number);
+  CH = buildChart(new Date(y, m-1, dd, store.hour, 30), store.sex);
+  const now = new Date().getFullYear();
+  curYear = Math.min(Math.max(curYear, y), y+89);
+  renderDeck(); renderRiver(); setYear(curYear, true);
+  renderDial(); renderChapter();
+  renderRadar(); renderInvestor();
+  resetAdvisor();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   3. 상단 계기 · 네비게이션 · 생년월일 시트
+   ═══════════════════════════════════════════════════════════ */
+function renderDeck(){
+  const P = [["時",CH.H],["日",CH.D],["月",CH.M],["年",CH.Y]];
+  $("#pillars").innerHTML = P.map(([lab,g],i)=>`
+    <div class="pillar${lab==="日"?" pillar--day":""}">
+      <span class="pillar__label">${lab}</span>
+      <span class="pillar__gz" style="color:${el(STEM_EL[g.s]).css}">${STEM_H[g.s]}</span>
+      <span class="pillar__gz" style="color:${el(BR_EL[g.b]).css}">${BR_H[g.b]}</span>
+    </div>`).join("");
+  $("#deckName").textContent = store.name ? `${store.name} 님의 명식` : "이름 없는 명식";
+  const strong = Object.entries(CH.count).sort((a,b)=>b[1]-a[1])[0][0];
+  const weak   = Object.entries(CH.count).sort((a,b)=>a[1]-b[1])[0][0];
+  $("#deckMeta").textContent =
+    `${store.birth} ${String(store.hour).padStart(2,"0")}시 · 일간 ${STEM[CH.dayStem]}(${STEM_H[CH.dayStem]}) ${CH.dayEl} · `+
+    `${strong} 왕 / ${weak} 약 · 대운 ${CH.forward?"순행":"역행"} ${CH.startAge}세 시작`;
+}
+
+$$(".railbtn").forEach(b => b.addEventListener("click", () => go(+b.dataset.go)));
+function go(n){
+  $$(".railbtn").forEach((b,i)=>b.setAttribute("aria-selected", String(i===n)));
+  $$(".stage").forEach((s,i)=>s.classList.toggle("is-on", i===n));
+  const st = $("#st-"+n); if(st) st.scrollTop = 0;
+}
+const veil=$("#veil"), sheet=$("#sheet");
+const openSheet = () => {
+  $("#inName").value = store.name; $("#inDate").value = store.birth;
+  $("#inHour").value = String(store.hour);
+  $$("#inSex button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.sex===store.sex)));
+  veil.classList.add("is-on"); sheet.classList.add("is-on"); $("#inName").focus();
+};
+const closeSheet = () => { veil.classList.remove("is-on"); sheet.classList.remove("is-on"); };
+$("#openSheet").addEventListener("click", openSheet);
+veil.addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if(e.key==="Escape") closeSheet(); });
+$("#inHour").innerHTML = Array.from({length:24},(_,h)=>{
+  const b = Math.floor(((h+1)%24)/2);
+  return `<option value="${h}">${String(h).padStart(2,"0")}시 · ${BR_H[b]}${BR[b]}시</option>`;
+}).join("");
+$$("#inSex button").forEach(b => b.addEventListener("click", () => {
+  $$("#inSex button").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+}));
+$("#applyBirth").addEventListener("click", () => {
+  store.name = $("#inName").value.trim();
+  store.birth = $("#inDate").value || store.birth;
+  store.hour = +$("#inHour").value;
+  store.sex = $('#inSex [aria-pressed="true"]').dataset.sex;
+  const by = +store.birth.split("-")[0];
+  curYear = Math.max(by, Math.min(new Date().getFullYear(), by+89));
+  save(); rebuild(); closeSheet();
+});
+
+/* ═══════════════════════════════════════════════════════════
+   4. 昔 · 타임머신
+   ═══════════════════════════════════════════════════════════ */
+const KINDS = [
+  {k:"전환", d:"이직·이사·진로 변경"},
+  {k:"이별", d:"헤어짐·상실"},
+  {k:"시작", d:"만남·개업·입학"},
+  {k:"성취", d:"합격·성과·인정"},
+  {k:"추락", d:"실패·손실·번아웃"},
+  {k:"방황", d:"길을 잃은 시기"}
+];
+let curKind = "전환";
+$("#tmKinds").innerHTML = KINDS.map(x =>
+  `<button class="kind" data-k="${x.k}" title="${x.d}" aria-pressed="${x.k===curKind}">${x.k}</button>`).join("");
+$("#tmKinds").addEventListener("click", e => {
+  const b = e.target.closest(".kind"); if(!b) return;
+  curKind = b.dataset.k;
+  $$("#tmKinds .kind").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+});
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const mk = (t,a) => { const n=document.createElementNS(SVGNS,t); for(const k in a) n.setAttribute(k,a[k]); return n; };
+let riverGeom = {y0:0, y1:0};
+
+function renderRiver(){
+  const svg = $("#riverSvg"); svg.innerHTML = "";
+  const by = CH.birth.getFullYear();
+  const y0 = by, y1 = by + 89;
+  riverGeom = {y0, y1};
+  const PAD = 14, W = 1000 - PAD*2, x = y => PAD + (y - y0) / (y1 - y0) * W;
+
+  /* 대운 밴드 */
+  CH.luck.forEach((L,i) => {
+    const sy = by + L.age - 1, ey = Math.min(y1, sy + 10);
+    const e  = STEM_EL[L.gz.s];
+    const g  = mk("g",{});
+    g.appendChild(mk("rect",{x:x(sy), y:52, width:Math.max(0,x(ey)-x(sy)), height:56,
+      fill:el(e).hex, "fill-opacity":".16", stroke:el(e).hex, "stroke-opacity":".34"}));
+    const t = mk("text",{x:x(sy)+7, y:74, fill:el(e).hex, "font-size":"17",
+      "font-family":"Gowun Batang, serif", "fill-opacity":".95"});
+    t.textContent = gzHanja(L.gz); g.appendChild(t);
+    const a = mk("text",{x:x(sy)+7, y:96, fill:"#6B675E", "font-size":"11", "font-family":"IBM Plex Mono, monospace"});
+    a.textContent = L.age + "세"; g.appendChild(a);
+    svg.appendChild(g);
+  });
+
+  /* 세운 눈금 */
+  for(let y=y0; y<=y1; y++){
+    const isD = y % 10 === 0;
+    svg.appendChild(mk("line",{x1:x(y), x2:x(y), y1:112, y2:isD?128:120,
+      stroke:"#E8E2D4", "stroke-opacity": isD? .34 : .13, "stroke-width":"1"}));
+    if(isD){
+      const t = mk("text",{x:x(y), y:145, fill:"#6B675E", "font-size":"11",
+        "text-anchor":"middle", "font-family":"IBM Plex Mono, monospace"});
+      t.textContent = y; svg.appendChild(t);
+    }
+  }
+  /* 사건 핀 */
+  store.events.forEach(ev => {
+    const px = x(ev.year);
+    svg.appendChild(mk("line",{x1:px,x2:px,y1:22,y2:52,stroke:"#E0B96C","stroke-width":"1"}));
+    svg.appendChild(mk("circle",{cx:px, cy:19, r:"5", fill:"#E0B96C"}));
+    const t = mk("text",{x:px, y:12, fill:"#A29C90","font-size":"10","text-anchor":"middle",
+      "font-family":"IBM Plex Mono, monospace"});
+    t.textContent = ev.kind; svg.appendChild(t);
+  });
+  /* 오늘 표시 */
+  const nowX = x(new Date().getFullYear());
+  svg.appendChild(mk("line",{x1:nowX,x2:nowX,y1:44,y2:158,stroke:"#4A7BB0","stroke-dasharray":"3 4","stroke-width":"1"}));
+  const nt = mk("text",{x:nowX+5,y:170,fill:"#4A7BB0","font-size":"10","font-family":"IBM Plex Mono, monospace"});
+  nt.textContent = "지금"; svg.appendChild(nt);
+
+  /* 플레이헤드 */
+  const ph = mk("g",{id:"playhead"});
+  ph.appendChild(mk("line",{x1:0,x2:0,y1:34,y2:160,stroke:"#E8E2D4","stroke-width":"1.5"}));
+  ph.appendChild(mk("polygon",{points:"-7,34 7,34 0,45", fill:"#E8E2D4"}));
+  svg.appendChild(ph);
+  movePlayhead();
+}
+function movePlayhead(){
+  const ph = document.getElementById("playhead"); if(!ph) return;
+  const {y0,y1} = riverGeom;
+  ph.setAttribute("transform", `translate(${14 + (curYear-y0)/(y1-y0)*972},0)`);
+}
+/* 드래그 · 키보드 · 휠 */
+(function(){
+  const svg = $("#riverSvg"); let dragging = false;
+  const pick = ev => {
+    const r = svg.getBoundingClientRect();
+    const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const f = (cx/r.width*1000 - 14) / 972;
+    const y = Math.round(riverGeom.y0 + f*(riverGeom.y1-riverGeom.y0));
+    setYear(y);
+  };
+  const down = e => { dragging = true; pick(e); e.preventDefault(); };
+  svg.addEventListener("pointerdown", e => { down(e); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener("pointermove", e => { if(dragging) pick(e); });
+  window.addEventListener("pointerup", () => dragging = false);
+  svg.addEventListener("wheel", e => {
+    e.preventDefault(); setYear(curYear + (e.deltaY > 0 ? 1 : -1));
+  }, {passive:false});
+  document.addEventListener("keydown", e => {
+    if(!$("#st-0").classList.contains("is-on")) return;
+    if(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if(e.key === "ArrowLeft"){ setYear(curYear-1); e.preventDefault(); }
+    if(e.key === "ArrowRight"){ setYear(curYear+1); e.preventDefault(); }
+  });
+})();
+
+/* ── 해석 어휘 ─────────────────────────────────────── */
+const PAST = {
+  비겁:"자기 힘으로 밀어붙이던 구간이었습니다. 도와줄 사람이 없어서가 아니라, 도움을 받는 법을 배우지 못한 채 혼자 버티는 방식이 몸에 배어 있던 때입니다. 그래서 성과가 나도 소모감이 함께 남았습니다.",
+  식상:"안에 있던 것이 밖으로 터져 나오던 구간입니다. 말·표현·이탈이 늘고, 참던 자리를 떠나기 쉬웠습니다. 창조와 파괴가 같은 문으로 드나들어서, 시원함과 뒷감당이 늘 세트로 왔습니다.",
+  재성:"현실을 손에 쥐려던 구간입니다. 돈·성과·관계를 관리해야 할 대상으로 다루면서 계산이 늘었고, 그만큼 몸과 마음의 여백이 줄었습니다. 쥐려 할수록 빠져나가는 감각이 반복됐습니다.",
+  관성:"바깥의 규칙이 나를 조이던 구간입니다. 책임·직함·평판이 커지면서 내 속도가 아니라 남의 시계로 살았습니다. 잘해내도 인정보다 다음 과제가 먼저 도착했습니다.",
+  인성:"채워 넣어야 했던 구간입니다. 배우고 기대고 회복하는 시기라, 겉으로는 정체처럼 보였을 겁니다. 실제로는 다음 10년을 감당할 그릇을 늘리던 중이었습니다."
+};
+const SEUN = {
+  비겁:"그해의 기운까지 ‘내가 한다’ 쪽으로 쏠려서, 부딪힘이 잦았습니다.",
+  식상:"그해엔 말이 앞섰습니다. 결정보다 선언이 먼저였던 해입니다.",
+  재성:"그해엔 눈앞의 이익과 손실이 판단을 끌고 갔습니다.",
+  관성:"그해엔 외부 압력이 한 단계 더 세게 들어왔습니다.",
+  인성:"그해엔 누군가에게 기대거나, 기대지 못해 더 힘들었습니다."
+};
+const FUT = {
+  비겁:"같은 흐름이 다시 오면 — 먼저 사람부터 붙이세요. 혼자 감당 가능한 크기로 일을 잘라내는 것이 이 흐름의 유일한 방어입니다.",
+  식상:"같은 흐름이 다시 오면 — 말하기 전에 48시간을 두세요. 나가고 싶은 마음은 진짜지만, 나가는 타이밍은 대개 틀립니다.",
+  재성:"같은 흐름이 다시 오면 — 숫자를 먼저 적어두고 시작하세요. 손실 한도를 미리 못 박지 않으면 이 흐름은 끝까지 끌고 갑니다.",
+  관성:"같은 흐름이 다시 오면 — 책임의 범위를 문서로 만드세요. 이 흐름에서 당신은 거절을 못 하고, 그게 유일한 손해입니다.",
+  인성:"같은 흐름이 다시 오면 — 느린 걸 불안해하지 마세요. 이 흐름에서 배운 것만 다음 흐름에서 돈이 됩니다."
+};
+const KIND_TAKE = {
+  전환:"자리를 옮긴 선택이었습니다. 도망이었는지 이동이었는지는, 옮긴 뒤 6개월의 리듬이 말해줍니다.",
+  이별:"관계가 끊긴 자리입니다. 이 흐름에서의 이별은 사람 문제라기보다, 감당 못 할 속도로 살던 자신과의 이별인 경우가 많습니다.",
+  시작:"새로 연 문입니다. 이 흐름의 시작은 초반 2년이 느리고, 3년째부터 형태가 잡히는 편입니다.",
+  성취:"결과가 나온 해입니다. 다만 이 흐름의 성취는 다음 과제를 함께 데려옵니다. 쉬는 계획까지 성취에 포함시켰어야 했습니다.",
+  추락:"무너진 자리입니다. 이 흐름에서의 추락은 능력이 아니라 배치의 문제였을 가능성이 큽니다. 같은 능력, 다른 자리에서는 다른 결과가 납니다.",
+  방황:"길이 안 보이던 시기입니다. 이 흐름은 원래 답이 늦게 오게 설계돼 있어서, 그때 답을 못 찾은 건 당신의 게으름이 아닙니다."
+};
+
+let typer = null;
+function typeInto(node, html){
+  clearTimeout(typer);
+  const plain = html.replace(/<[^>]+>/g,"");
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){ node.innerHTML = html; return; }
+  node.innerHTML = "";
+  let i = 0;
+  const step = () => {
+    i += 3;
+    node.innerHTML = esc(plain.slice(0,i)) + '<span class="cursor"></span>';
+    if(i < plain.length) typer = setTimeout(step, 8);
+    else node.innerHTML = html;
+  };
+  step();
+}
+function setYear(y, silent){
+  const {y0,y1} = riverGeom;
+  curYear = Math.max(y0, Math.min(y1, y));
+  movePlayhead();
+  const age = curYear - CH.birth.getFullYear() + 1;
+  const L = luckAt(CH, curYear), S = yearGZ(curYear);
+  const dg = godOfGZ(CH, L.gz), sg = godOfGZ(CH, S);
+
+  $("#tmYear").textContent = curYear;
+  $("#tmAge").textContent = `${age}세 · ${el(dg.elem).ko}(${el(dg.elem).h}) 대운`;
+  $("#tmDaeun").innerHTML = `<span style="color:${el(STEM_EL[L.gz.s]).css}">${STEM_H[L.gz.s]}</span><span style="color:${el(BR_EL[L.gz.b]).css}">${BR_H[L.gz.b]}</span>`;
+  $("#tmSeun").innerHTML  = `<span style="color:${el(STEM_EL[S.s]).css}">${STEM_H[S.s]}</span><span style="color:${el(BR_EL[S.b]).css}">${BR_H[S.b]}</span>`;
+  $("#tmGod").textContent = dg.group + " · " + dg.full;
+  $("#tmGodEn").textContent = GOD_EN[dg.group];
+  $("#tmAddLab").textContent = `사건 기록 — ${curYear}년 (${age}세)`;
+
+  const ev = store.events.find(e => e.year === curYear);
+  let html = `<em>${curYear}년, ${age}세.</em> ${PAST[dg.group]} ${SEUN[sg.group]}`;
+  if(ev) html += ` 당신은 이 해에 <em>“${esc(ev.text)}”</em>를 기록했습니다. ${KIND_TAKE[ev.kind]}`;
+  html += ` <em>${FUT[dg.group]}</em>`;
+  typeInto($("#tmNarr"), html);
+
+  /* 같은 흐름이 다시 오는 해 */
+  const now = new Date().getFullYear(), hits = [];
+  for(let y2 = Math.max(now+1, curYear+1); y2 <= y1; y2++){
+    const L2 = luckAt(CH,y2), S2 = yearGZ(y2);
+    const d2 = godOfGZ(CH,L2.gz), s2 = godOfGZ(CH,S2);
+    let sc = 0;
+    if(d2.group === dg.group) sc += 2;
+    if(s2.group === sg.group) sc += 2;
+    if(s2.elem === sg.elem) sc += 1;
+    if(sc >= 4) hits.push({y:y2, sc});
+  }
+  const box = $("#tmEcho");
+  if(hits.length){
+    box.hidden = false;
+    box.innerHTML = `<span class="lab" style="margin:0 6px 0 0;align-self:center">같은 결의 해</span>` +
+      hits.slice(0,4).map(h=>`<button class="echo__chip" data-y="${h.y}">${h.y} · ${h.y-CH.birth.getFullYear()+1}세</button>`).join("");
+  } else { box.hidden = true; box.innerHTML = ""; }
+}
+$("#tmEcho").addEventListener("click", e => {
+  const b = e.target.closest(".echo__chip"); if(b) setYear(+b.dataset.y);
+});
+$("#tmAdd").addEventListener("click", () => {
+  const t = $("#tmText").value.trim(); if(!t) { $("#tmText").focus(); return; }
+  store.events = store.events.filter(e => e.year !== curYear);
+  store.events.push({year:curYear, kind:curKind, text:t});
+  store.events.sort((a,b)=>a.year-b.year);
+  $("#tmText").value = "";
+  save(); renderRiver(); renderLog(); setYear(curYear); renderMemo();
+});
+function renderLog(){
+  const ul = $("#tmLog");
+  $("#tmLogEmpty").style.display = store.events.length ? "none" : "block";
+  ul.innerHTML = store.events.map((e,i)=>`
+    <li class="log__item" data-y="${e.year}">
+      <span class="log__yr">${e.year}</span>
+      <span class="log__tx">[${e.kind}] ${esc(e.text)}</span>
+      <button class="log__del" data-del="${i}" aria-label="삭제">×</button>
+    </li>`).join("");
+}
+$("#tmLog").addEventListener("click", e => {
+  const d = e.target.closest(".log__del");
+  if(d){ store.events.splice(+d.dataset.del,1); save(); renderRiver(); renderLog(); renderMemo(); setYear(curYear); return; }
+  const it = e.target.closest(".log__item"); if(it) setYear(+it.dataset.y);
+});
+
+/* ═══════════════════════════════════════════════════════════
+   5. 今 · Current Chapter
+   ═══════════════════════════════════════════════════════════ */
+const pol = (cx,cy,r,deg) => [cx + r*Math.cos((deg-90)*Math.PI/180), cy + r*Math.sin((deg-90)*Math.PI/180)];
+function arcPath(cx,cy,r,a0,a1){
+  const [x0,y0]=pol(cx,cy,r,a0), [x1,y1]=pol(cx,cy,r,a1);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function renderDial(){
+  const svg = $("#dialSvg"); svg.innerHTML = "";
+  const C = 200, now = new Date();
+  const age = now.getFullYear() - CH.birth.getFullYear() + 1;
+  const L = luckAt(CH, now.getFullYear()), S = yearGZ(now.getFullYear());
+
+  /* 60갑자 장식 눈금 — 느리게 회전 */
+  const deco = mk("g",{class:"dial__ring spin-slow"});
+  for(let i=0;i<60;i++){
+    const a=i*6, [x0,y0]=pol(C,C,182,a), [x1,y1]=pol(C,C, i%5===0?172:177, a);
+    deco.appendChild(mk("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"#E8E2D4","stroke-opacity":i%5===0?.3:.12}));
+  }
+  svg.appendChild(deco);
+
+  /* 대운 링 — 9개 구간 */
+  const seg = 360/9;
+  CH.luck.forEach((Lk,i)=>{
+    const a0 = i*seg + 1, a1 = (i+1)*seg - 1;
+    const e = STEM_EL[Lk.gz.s];
+    const on = (Lk.age === L.age);
+    svg.appendChild(mk("path",{d:arcPath(C,C,152,a0,a1), fill:"none",
+      stroke:el(e).hex, "stroke-opacity": on ? 1 : .3, "stroke-width": on ? 15 : 9,
+      "stroke-linecap":"butt"}));
+    const [tx,ty] = pol(C,C,152, (a0+a1)/2);
+    const t = mk("text",{x:tx,y:ty+5,"text-anchor":"middle","font-size": on?"15":"12",
+      "font-family":"Gowun Batang, serif", fill: on ? "#0B0C10" : "#E8E2D4",
+      "fill-opacity": on ? 1 : .55});
+    t.textContent = gzHanja(Lk.gz); svg.appendChild(t);
+  });
+
+  /* 대운 진행 호 */
+  const idx = CH.luck.findIndex(x=>x.age===L.age);
+  const into = Math.max(0, Math.min(10, age - L.age));
+  const pa0 = idx*seg + 1, pa1 = pa0 + (seg-2) * (into/10);
+  if(pa1 > pa0) svg.appendChild(mk("path",{d:arcPath(C,C,168,pa0,pa1), fill:"none",
+    stroke:"#E0B96C","stroke-width":"3","stroke-linecap":"round"}));
+
+  /* 세운 링 — 12지 */
+  const ring = mk("g",{class:"dial__ring spin-mid"});
+  for(let i=0;i<12;i++){
+    const a=i*30, [x0,y0]=pol(C,C,118,a), [x1,y1]=pol(C,C,110,a);
+    ring.appendChild(mk("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"#E8E2D4","stroke-opacity":.16}));
+  }
+  svg.appendChild(ring);
+  svg.appendChild(mk("circle",{cx:C,cy:C,r:114,fill:"none",stroke:"#E8E2D4","stroke-opacity":.12}));
+  const sa = S.b*30;
+  const [sx,sy]=pol(C,C,114,sa);
+  svg.appendChild(mk("circle",{cx:sx,cy:sy,r:"7",fill:el(BR_EL[S.b]).hex}));
+  const st = mk("text",{x:sx,y:sy+4,"text-anchor":"middle","font-size":"9",fill:"#0B0C10","font-family":"Gowun Batang, serif"});
+  st.textContent = BR_H[S.b]; svg.appendChild(st);
+
+  /* 월운 링 */
+  const mb = solarMonthIndex(now);
+  const mBranch = (mb+2)%12;
+  const inner = mk("g",{class:"dial__ring spin-fast"});
+  for(let i=0;i<24;i++){
+    const a=i*15,[x0,y0]=pol(C,C,84,a),[x1,y1]=pol(C,C,78,a);
+    inner.appendChild(mk("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"#E8E2D4","stroke-opacity":.1}));
+  }
+  svg.appendChild(inner);
+  const [mx,my]=pol(C,C,81,mBranch*30);
+  svg.appendChild(mk("circle",{cx:mx,cy:my,r:"4.5",fill:"#E8E2D4","fill-opacity":.7}));
+
+  /* 중심 — 일간 */
+  svg.appendChild(mk("circle",{cx:C,cy:C,r:58,fill:"#171A22",stroke:el(CH.dayEl).hex,"stroke-opacity":.5}));
+  const c1 = mk("text",{x:C,y:C-2,"text-anchor":"middle","font-size":"44","font-family":"Gowun Batang, serif",fill:el(CH.dayEl).hex});
+  c1.textContent = STEM_H[CH.dayStem]; svg.appendChild(c1);
+  const c2 = mk("text",{x:C,y:C+24,"text-anchor":"middle","font-size":"10",fill:"#A29C90","font-family":"IBM Plex Mono, monospace","letter-spacing":"1.6"});
+  c2.textContent = "日干 " + CH.dayEl.toUpperCase(); svg.appendChild(c2);
+}
+
+const SCENES = ["직장","사업","연애·가정","건강","재정"];
+$("#ccScenes").innerHTML = SCENES.map(s=>`<button class="kind" data-s="${s}" aria-pressed="${s===store.scene}">${s}</button>`).join("");
+$("#ccScenes").addEventListener("click", e => {
+  const b = e.target.closest(".kind"); if(!b) return;
+  store.scene = b.dataset.s; save();
+  $$("#ccScenes .kind").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  renderChapter();
+});
+$("#ccWorry").addEventListener("input", () => renderChapter());
+
+const TASK = {
+  비겁:"올해는 ‘혼자 다 하기’를 그만두는 훈련이 과제입니다.",
+  식상:"올해는 만들어 낸 것을 밖에 내놓는 것이 과제입니다.",
+  재성:"올해는 흩어진 자원을 하나로 모으는 것이 과제입니다.",
+  관성:"올해는 감당할 책임의 선을 스스로 긋는 것이 과제입니다.",
+  인성:"올해는 비우고 다시 채우는 것이 과제입니다."
+};
+const TASK_SUB = {
+  비겁:"일을 잘게 쪼개 남에게 넘기는 연습을 분기마다 한 번씩 하세요. 성과보다 위임 횟수를 세는 편이 낫습니다.",
+  식상:"완성도를 90%로 낮추고 공개 시점을 앞당기세요. 이 흐름에서 미완성 공개는 손해가 아니라 연료입니다.",
+  재성:"벌이는 일의 수를 줄이고, 이미 굴러가는 것 하나를 두 배로 키우세요.",
+  관성:"‘못 합니다’를 말할 문장을 미리 세 개 써 두세요. 이 흐름에서 거절은 능력의 일부입니다.",
+  인성:"배우는 데 쓰는 시간을 일정표에 고정으로 박아두세요. 남는 시간에 하면 영영 못 합니다."
+};
+const AVOID = {
+  비겁:"동업·공동명의·지분 나누기. 이 흐름에서는 좋은 사람과도 돈으로 갈립니다.",
+  식상:"충동적 사직과 즉흥 선언. 말한 순간 되돌리기 어려운 결정을 피하세요.",
+  재성:"레버리지와 ‘이번 한 번만’. 이 흐름은 회수 시점을 계속 뒤로 미룹니다.",
+  관성:"직함만 큰 자리, 책임만 넘어오는 승진. 권한 없는 책임을 받지 마세요.",
+  인성:"과도한 정보 수집. 배우는 것으로 결정을 대신 미루게 됩니다."
+};
+const PREP = {
+  비겁:"내 일의 인수인계 문서. 언제든 손을 뗄 수 있는 상태가 협상력입니다.",
+  식상:"결과물의 기록. 만든 것을 남에게 보여줄 형태로 정리해 두세요.",
+  재성:"현금 흐름표와 손실 한도. 숫자를 미리 정해두면 흔들릴 때 그 숫자가 대신 결정합니다.",
+  관성:"실력의 증거. 평판이 흔들릴 때 방어해 줄 것은 감정이 아니라 자료입니다.",
+  인성:"몸. 체력이 이 흐름의 학습 속도를 결정합니다."
+};
+const ENDURE = {
+  비겁:{h:"남과 겨루지 않는 지표 하나", p:"경쟁자를 이기려 하지 말고 나만의 숫자를 하나 정해 그것만 보세요. 이 흐름에서 비교는 연료가 아니라 누수입니다."},
+  식상:{h:"하루 20분의 출구", p:"매일 무언가 만드는 시간을 지키세요. 출력이 막히면 이 흐름은 밖이 아니라 안에서 상합니다."},
+  재성:{h:"손실 본 날의 금지 규칙", p:"돈이 빠진 날에는 아무 결정도 하지 않는다 — 이 한 줄이 이 흐름의 손실 대부분을 막습니다."},
+  관성:{h:"연락이 닿지 않는 시간", p:"압박은 사라지지 않습니다. 대신 회복을 고정값으로 두세요. 주 1회, 아무도 부를 수 없는 반나절이 필요합니다."},
+  인성:{h:"성과가 없는 구간의 기록", p:"결과가 안 보이는 시기를 실패로 읽지 마세요. 배운 것만 한 줄씩 남기면 다음 흐름에서 그게 자산이 됩니다."}
+};
+const USE = {
+  비겁:{h:"사람이 모이는 해", p:"팀을 짜거나 모임을 여는 데 이만한 해가 없습니다. 혼자 하던 일을 공개하고 사람을 붙이세요."},
+  식상:{h:"노출이 잘 붙는 해", p:"발표·출간·런칭을 올해 안에 배치하세요. 같은 결과물이라도 올해 내놓는 편이 훨씬 멀리 갑니다."},
+  재성:{h:"협상이 붙는 해", p:"연봉·단가·계약 조건을 올릴 타이밍입니다. 먼저 숫자를 부르는 쪽이 유리합니다."},
+  관성:{h:"공식 자리가 열리는 해", p:"자격·직함·조직 내 승격을 시도할 만합니다. 절차를 밟는 일이 유독 잘 통과됩니다."},
+  인성:{h:"배움이 빨리 붙는 해", p:"전공을 바꾸거나 새 기술을 익히기 좋습니다. 올해 배운 것이 다음 10년의 밑천이 됩니다."}
+};
+const SCENE_LINE = {
+  "직장":{비겁:"직장에서는 ‘내가 다 안다’는 표시를 줄이는 쪽이 유리합니다.",식상:"직장에서는 아이디어를 내되 실행 권한을 함께 요구하세요.",재성:"직장에서는 성과의 소유권을 문서로 남기세요.",관성:"직장에서는 상사보다 상사의 상사가 보는 지표를 챙기세요.",인성:"직장에서는 사내 교육·자격을 최대한 끌어 쓰세요."},
+  "사업":{비겁:"사업에서는 지분 구조를 손대지 마세요.",식상:"사업에서는 신제품보다 기존 제품의 언어를 바꾸세요.",재성:"사업에서는 매출보다 회수 기간을 보세요.",관성:"사업에서는 계약서·세무 같은 뒷단을 먼저 정비하세요.",인성:"사업에서는 사람을 늘리기 전에 프로세스를 배우세요."},
+  "연애·가정":{비겁:"관계에서는 이기려는 대화를 멈추면 대부분 풀립니다.",식상:"관계에서는 말이 앞서 상처를 냅니다. 하루 묵히세요.",재성:"관계에서는 돈 이야기를 미루지 말고 먼저 꺼내세요.",관성:"관계에서는 의무감으로 유지하는 관계를 점검할 때입니다.",인성:"관계에서는 기대는 것을 미안해하지 마세요."},
+  "건강":{비겁:"건강은 과로가 아니라 ‘멈추지 못함’에서 무너집니다.",식상:"건강은 목·어깨·소화기 쪽에 먼저 신호가 옵니다.",재성:"건강은 불규칙한 식사와 수면에서 새어 나갑니다.",관성:"건강은 스트레스성 증상으로 나타납니다. 혈압·심박을 재두세요.",인성:"건강은 회복이 곧 성과인 해입니다. 수면 시간을 지표로 삼으세요."},
+  "재정":{비겁:"재정은 지인 관련 자금 이동을 전부 미루세요.",식상:"재정은 신규 지출보다 구독·고정비 정리가 먼저입니다.",재성:"재정은 기회가 많은 만큼 손실 한도를 먼저 정하세요.",관성:"재정은 세금·대출 같은 제도적 부분에서 사고가 납니다.",인성:"재정은 공부한 만큼만 넣으세요. 모르는 상품은 이 해에 특히 위험합니다."}
+};
+function renderChapter(){
+  const now = new Date();
+  const L = luckAt(CH, now.getFullYear()), S = yearGZ(now.getFullYear());
+  const dg = godOfGZ(CH,L.gz), sg = godOfGZ(CH,S);
+  const age = now.getFullYear() - CH.birth.getFullYear() + 1;
+  const into = Math.max(0, Math.min(10, age - L.age));
+
+  $("#ccStat").innerHTML = [
+    ["대운", gzHanja(L.gz)+" "+dg.group],
+    ["대운 진행", into+" / 10년"],
+    ["세운", gzHanja(S)+" "+sg.group],
+    ["현재 나이", age+"세"]
+  ].map(([k,v])=>`<div class="dial__cell"><b>${v}</b><span>${k}</span></div>`).join("");
+
+  const worry = $("#ccWorry").value.trim();
+  const dot = c => `<i style="background:${c}"></i>`;
+  const cards = [
+    {cls:"guide--task", c:"var(--brass-hi)", k:"지금 가장 중요한 과제",
+     h:TASK[dg.group],
+     p:(worry ? `말씀하신 “${esc(worry)}” 역시 이 축에서 풀립니다. ` : "") + TASK_SUB[dg.group] + " " + SCENE_LINE[store.scene][dg.group]},
+    {cls:"", c:"var(--hwa)",  k:"피해야 할 것",  h:"이 흐름의 함정", p:AVOID[dg.group]},
+    {cls:"", c:"var(--su)",   k:"준비할 것",     h:"미리 만들어 둘 것", p:PREP[sg.group]},
+    {cls:"", c:"var(--geum)", k:"버티는 법",     h:ENDURE[dg.group].h, p:ENDURE[dg.group].p},
+    {cls:"", c:"var(--mok)",  k:"좋은 흐름 활용", h:USE[sg.group].h,    p:USE[sg.group].p}
+  ];
+  $("#ccGuides").innerHTML = cards.map(c=>`
+    <article class="guide ${c.cls}">
+      <div class="guide__k">${dot(c.c)}<span>${c.k}</span></div>
+      <h3 class="guide__h">${c.h}</h3>
+      <p class="guide__p">${c.p}</p>
+    </article>`).join("");
+}
+
+/* ═══════════════════════════════════════════════════════════
+   6. 問 · Saju Advisor — 먼저 묻고, 세 번 좁힌다
+   ═══════════════════════════════════════════════════════════ */
+const DOMAINS = {
+  "일":   {kw:["회사","일","직장","상사","이직","퇴사","커리어","업무","사업","창업","동료","팀","프로젝트","면접","취업"], label:"일과 자리"},
+  "관계": {kw:["사람","연애","결혼","이별","가족","친구","부모","남편","아내","애인","관계","외롭","싸움","엄마","아빠"], label:"사람과 관계"},
+  "돈":   {kw:["돈","투자","주식","대출","빚","집","부동산","월급","재정","코인","적자","매출","비용"], label:"돈과 생계"},
+  "몸":   {kw:["몸","건강","아프","병","잠","체력","우울","불안","번아웃","지쳐","피곤"], label:"몸과 마음"},
+  "방향": {kw:["모르","방향","진로","의미","앞으로","미래","선택","결정","고민"], label:"방향과 선택"}
+};
+const D_Q2 = {
+  "일":"그 자리에서 지금 제일 참기 어려운 순간은 언제인가요? 하루 중 어느 장면인지 떠올려 적어주세요.",
+  "관계":"그 사람과의 일에서, 당신이 이미 몇 번이나 반복해 본 장면이 있나요? 어떤 장면인가요?",
+  "돈":"돈 문제 중에 지금 당장 숫자로 말할 수 있는 것 하나만 적어주세요. 액수든 기간이든 좋습니다.",
+  "몸":"몸이 먼저 신호를 보내는 곳은 어디인가요? 언제부터 그랬는지도 함께 적어주세요.",
+  "방향":"선택지가 몇 개인가요? 그중 이미 마음이 기울어 있는 쪽이 있다면 그것도 적어주세요."
+};
+const D_Q3 = {
+  "일":"그 상황이 1년 더 이어진다고 하면, 가장 겁나는 결과는 무엇인가요?",
+  "관계":"이 관계가 지금 그대로 끝난다면, 당신이 가장 아까울 것은 무엇인가요?",
+  "돈":"최악의 경우를 가정하면, 실제로 잃게 되는 건 무엇인가요? 돈 말고요.",
+  "몸":"이 상태를 계속 두면 무엇을 못 하게 될까 봐 걱정되나요?",
+  "방향":"어느 쪽을 골라도 남을 후회는 무엇일 것 같나요?"
+};
+const ADVICE = {
+  비겁:{axis:"혼자 감당하는 방식", act:"이번 주 안에, 지금 붙들고 있는 일 중 하나를 이름을 붙여 남에게 넘기세요. 완벽하게 넘기지 말고 60%만 넘겨도 됩니다."},
+  식상:{axis:"터져 나오려는 힘", act:"결정을 말로 꺼내기 전에 48시간을 두세요. 대신 그 48시간 동안 하고 싶은 말을 전부 글로 쓰세요. 쓰고 나면 절반은 안 해도 됩니다."},
+  재성:{axis:"쥐려는 손", act:"지금 상황에서 잃어도 되는 최대치를 숫자로 적으세요. 돈이든 시간이든. 그 숫자를 넘어가면 자동으로 멈추는 규칙을 만드세요."},
+  관성:{axis:"짊어진 무게", act:"당신이 하지 않아도 되는 일 세 가지를 적고, 그중 하나를 이번 달에 실제로 거절하세요. 거절 문장을 미리 써 두면 훨씬 쉽습니다."},
+  인성:{axis:"채워지길 기다리는 그릇", act:"성과 대신 회복을 이번 분기 목표로 두세요. 수면 시간과 배운 것, 두 가지만 기록하세요. 이 흐름은 그 기록이 곧 자산이 됩니다."}
+};
+let adv = {step:0, domain:null, situation:"", fear:"", busy:false};
+const advScroll = $("#advScroll");
+
+function bubble(who, html, cls){
+  const w = document.createElement("div");
+  w.className = "msg" + (who==="me" ? " msg--me" : "");
+  w.innerHTML = `<div class="orb">${who==="me" ? "我" : "問"}</div><div class="bubble ${cls||""}">${html}</div>`;
+  advScroll.appendChild(w); advScroll.scrollTop = advScroll.scrollHeight;
+  return w.querySelector(".bubble");
+}
+function advSay(html, cls){
+  return new Promise(res => {
+    adv.busy = true;
+    const b = bubble("ai", `<span class="dots"><span></span><span></span><span></span></span>`);
+    setTimeout(() => {
+      b.innerHTML = html; advScroll.scrollTop = advScroll.scrollHeight;
+      if(cls) b.classList.add(cls);
+      adv.busy = false; res();
+    }, 520 + Math.min(900, html.length * 3));
+  });
+}
+function setFunnel(i, v){
+  const n = $("#fs-"+i); if(!n) return;
+  n.classList.add("is-set"); n.querySelector(".fstep__v").textContent = v;
+}
+function classify(text){
+  let best = null, bestN = 0;
+  for(const [k,v] of Object.entries(DOMAINS)){
+    const n = v.kw.filter(w => text.includes(w)).length;
+    if(n > bestN){ bestN = n; best = k; }
+  }
+  return best || "방향";
+}
+function resetAdvisor(){
+  adv = {step:0, domain:null, situation:"", fear:"", busy:false};
+  advScroll.innerHTML = "";
+  $$(".fstep").forEach(f => { f.classList.remove("is-set"); f.querySelector(".fstep__v").textContent = "—"; });
+  renderMemo();
+  const L = luckAt(CH, new Date().getFullYear());
+  const dg = godOfGZ(CH, L.gz);
+  const nm = store.name ? store.name+" 님, " : "";
+  const evTail = store.events.length
+    ? `기록해 두신 ${store.events.length}건의 일도 같이 보고 있습니다. `
+    : "";
+  advSay(`${nm}지금 <b>${gzHanja(L.gz)} 대운(${dg.group})</b> 안에 계십니다. ${evTail}바로 답부터 드리지 않겠습니다. 세 번만 여쭙고, 그다음에 제 의견을 드리겠습니다.`)
+    .then(()=>advSay(`<span class="q">요즘 마음의 어느 쪽이 제일 무겁습니까?</span>정리하지 말고, 떠오르는 대로 한 줄이면 충분합니다.`));
+}
+$("#advForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const input = $("#advInput"), txt = input.value.trim();
+  if(!txt || adv.busy) return;
+  bubble("me", esc(txt)); input.value = "";
+
+  if(adv.step === 0){
+    adv.domain = classify(txt);
+    setFunnel(0, DOMAINS[adv.domain].label);
+    adv.step = 1;
+    store.memos.push({tag:"영역", text:DOMAINS[adv.domain].label + " · " + txt.slice(0,24)}); save(); renderMemo();
+    await advSay(`<b>${DOMAINS[adv.domain].label}</b> 쪽이군요. 조금만 더 좁히겠습니다.`);
+    await advSay(`<span class="q">${D_Q2[adv.domain]}</span>`);
+    return;
+  }
+  if(adv.step === 1){
+    adv.situation = txt; setFunnel(1, txt.length>18 ? txt.slice(0,18)+"…" : txt);
+    adv.step = 2;
+    await advSay(`<span class="q">${D_Q3[adv.domain]}</span>이 질문의 답이 대개 진짜 고민입니다.`);
+    return;
+  }
+  if(adv.step === 2){
+    adv.fear = txt; setFunnel(2, txt.length>18 ? txt.slice(0,18)+"…" : txt);
+    adv.step = 3;
+    store.memos.push({tag:"핵심", text:txt.slice(0,40)}); save(); renderMemo();
+    const now = new Date().getFullYear();
+    const L = luckAt(CH, now), S = yearGZ(now);
+    const dg = godOfGZ(CH,L.gz), sg = godOfGZ(CH,S);
+    const A = ADVICE[dg.group];
+    const past = store.events.filter(x => x.year <= now).slice(-1)[0];
+    const echo = past
+      ? `${past.year}년에 남기신 “${esc(past.text)}”도 같은 축에서 벌어진 일입니다. 그때와 지금의 차이는 상황이 아니라, 당신이 이미 한 번 겪어봤다는 것뿐입니다. `
+      : "";
+    await advSay(
+      `정리해 보겠습니다. <b>${DOMAINS[adv.domain].label}</b>에서 “${esc(adv.situation.slice(0,26))}”가 이어지고 있고, 실제로 두려운 건 <b>${esc(adv.fear.slice(0,26))}</b>이군요.`);
+    await advSay(
+      `당신의 일간은 <b>${STEM_H[CH.dayStem]}${CH.dayEl}</b>이고, 지금은 <b>${dg.group}</b>이 강해지는 10년 안에 있습니다. 이 흐름은 <b>${A.axis}</b>을 계속 시험합니다. `+
+      `올해 세운은 <b>${gzHanja(S)}(${sg.group})</b>이라, ${SEUN[sg.group]}<br><br>${echo}`+
+      `<b>제안</b> — ${A.act}<br><br>${FUT[dg.group]}`);
+    await advSay(`더 묻고 싶은 게 있으면 이어서 말씀해 주세요. 다음 상담 때도 지금 나눈 이야기는 기억하고 있겠습니다.`);
+    return;
+  }
+  /* 후속 대화 */
+  const L = luckAt(CH, new Date().getFullYear());
+  const dg = godOfGZ(CH, L.gz);
+  const d2 = classify(txt);
+  store.memos.push({tag:"대화", text:txt.slice(0,34)}); save(); renderMemo();
+  await advSay(
+    `${d2 !== adv.domain ? `<b>${DOMAINS[d2].label}</b> 이야기가 나왔네요. 방금 좁힌 문제와 연결해서 보겠습니다.<br><br>` : ""}`+
+    `${PAST[dg.group].split(".")[1] ? PAST[dg.group].split(".").slice(1).join(".").trim() : PAST[dg.group]}<br><br>`+
+    `지금 국면에서 제가 드릴 수 있는 가장 구체적인 것은 이겁니다 — ${ADVICE[dg.group].act}`);
+});
+function renderMemo(){
+  const ul = $("#advMemo");
+  const items = [
+    ...store.events.slice(-4).map(e => ({tag:String(e.year), text:`[${e.kind}] ${e.text}`, evt:true})),
+    ...store.memos.slice(-5).map(m => ({tag:m.tag, text:m.text}))
+  ];
+  ul.innerHTML = items.length
+    ? items.map(i => `<li class="memo__li${i.evt?" memo__li--evt":""}"><b>${esc(i.tag)}</b><span>${esc(i.text)}</span></li>`).join("")
+    : `<li class="memo__li"><b>—</b><span>아직 기억이 없습니다. 昔에서 사건을 기록하거나 상담을 시작하면 여기에 쌓입니다.</span></li>`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   7. 財 · 투자 팔자
+   ═══════════════════════════════════════════════════════════ */
+const AXES = [
+  {k:"risk",     n:"위험 감수", en:"RISK APPETITE"},
+  {k:"impulse",  n:"충동성",    en:"IMPULSE"},
+  {k:"patience", n:"장기 인내", en:"PATIENCE"},
+  {k:"seize",    n:"기회 포착", en:"SEIZING"},
+  {k:"recover",  n:"손실 대응", en:"LOSS RECOVERY"}
+];
+let SCORE = {};
+function godSpread(){
+  const g = {비겁:0,식상:0,재성:0,관성:0,인성:0};
+  [CH.Y, CH.M, CH.H].forEach(p => {
+    g[GOD_GROUP(tenGod(CH.dayStem, STEM_EL[p.s], STEM_YIN[p.s]))] += 1;
+    g[GOD_GROUP(tenGod(CH.dayStem, BR_EL[p.b], STEM_YIN[p.s]))] += .7;
+  });
+  g[GOD_GROUP(tenGod(CH.dayStem, BR_EL[CH.D.b], CH.dayYin))] += .7;
+  return g;
+}
+function computeScores(){
+  const c = CH.count, g = godSpread();
+  const cl = v => Math.max(9, Math.min(96, Math.round(v)));
+  SCORE = {
+    risk:     cl(30 + c.화*13 + c.목*7  + g.식상*8  - g.관성*7  - c.토*4),
+    impulse:  cl(28 + c.화*12 + g.식상*11 - c.토*8  - g.인성*6 + c.목*3),
+    patience: cl(26 + c.토*13 + g.인성*11 + c.금*5  - c.화*7   - g.식상*4),
+    seize:    cl(24 + g.재성*12 + c.금*7 + g.식상*6 + c.수*5   - g.인성*3),
+    recover:  cl(26 + c.수*12 + g.관성*10 + g.인성*6 - c.화*5  + c.금*3)
+  };
+}
+function renderRadar(){
+  computeScores();
+  const svg = $("#radarSvg"); svg.innerHTML = "";
+  const C = {x:170, y:158}, R = 108;
+  const pt = (i, r) => pol(C.x, C.y, r, i*72);
+
+  [.25,.5,.75,1].forEach(f => {
+    const pts = AXES.map((_,i)=>pt(i, R*f).map(v=>v.toFixed(1)).join(",")).join(" ");
+    svg.appendChild(mk("polygon",{points:pts, fill:"none", stroke:"#E8E2D4",
+      "stroke-opacity": f===1 ? .22 : .09}));
+  });
+  AXES.forEach((a,i)=>{
+    const [x,y] = pt(i,R);
+    svg.appendChild(mk("line",{x1:C.x,y1:C.y,x2:x,y2:y,stroke:"#E8E2D4","stroke-opacity":.1}));
+    const [lx,ly] = pt(i, R+30);
+    const t = mk("text",{x:lx, y:ly+4, "text-anchor":"middle","font-size":"11.5",
+      fill:"#A29C90","font-family":"Noto Sans KR, sans-serif"});
+    t.textContent = a.n; svg.appendChild(t);
+    const v = mk("text",{x:lx, y:ly+18, "text-anchor":"middle","font-size":"10.5",
+      fill:"#B98C3F","font-family":"IBM Plex Mono, monospace"});
+    v.textContent = SCORE[a.k]; svg.appendChild(v);
+  });
+  const shape = mk("polygon",{fill:"#B98C3F","fill-opacity":".2", stroke:"#E0B96C","stroke-width":"1.6"});
+  svg.appendChild(shape);
+  const dots = AXES.map(()=>{ const c = mk("circle",{r:"3.2", fill:"#E0B96C"}); svg.appendChild(c); return c; });
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now(), DUR = reduce ? 1 : 780;
+  (function frame(now){
+    const k = Math.min(1, (now - t0)/DUR), e = 1 - Math.pow(1-k, 3);
+    const pts = AXES.map((a,i)=>{
+      const [x,y] = pt(i, R * (SCORE[a.k]/100) * e);
+      dots[i].setAttribute("cx",x); dots[i].setAttribute("cy",y);
+      return x.toFixed(1)+","+y.toFixed(1);
+    }).join(" ");
+    shape.setAttribute("points", pts);
+    if(k < 1) requestAnimationFrame(frame);
+  })(t0);
+
+  $("#invTraits").innerHTML = AXES.map(a=>`
+    <div class="trait" data-k="${a.k}">
+      <span class="trait__n">${a.n}</span>
+      <span class="trait__bar"><i class="trait__fill" data-f="${a.k}" style="background:${a.k==="impulse"?"var(--hwa)":a.k==="patience"?"var(--mok)":"var(--brass)"}"></i></span>
+      <span class="trait__v">${SCORE[a.k]}</span>
+    </div>`).join("");
+  requestAnimationFrame(()=>$$("#invTraits .trait__fill").forEach(f=>f.style.width = SCORE[f.dataset.f]+"%"));
+}
+const NATURE = {
+  risk:    {t:"불을 먼저 지르고 계산은 나중에", p:"당신은 기회를 ‘느낌’으로 먼저 알아챕니다. 실제로 그 감이 맞을 때가 적지 않은데, 문제는 맞았을 때 크기를 못 줄인다는 점입니다. 진입은 잘하고 청산을 못 하는 유형이라, 규칙은 사는 쪽이 아니라 파는 쪽에 걸어야 합니다."},
+  impulse: {t:"손보다 마음이 먼저 움직인다", p:"뉴스 한 줄, 주변 한 마디에 판단이 흔들리는 폭이 큽니다. 정보를 많이 볼수록 오히려 성과가 나빠지는 구조라, 확인 횟수 자체를 줄이는 것이 가장 확실한 개선입니다. 하루 한 번, 정해진 시간에만 보세요."},
+  patience:{t:"기다림이 곧 실력", p:"당신은 오래 들고 있을 수 있습니다. 다만 그 인내가 좋은 자산에만 쓰이는 건 아니어서, 손실 난 것을 ‘언젠가는’이라며 붙잡는 데도 똑같이 발휘됩니다. 인내에 기한을 붙이세요. 무기한 보유는 인내가 아니라 방치입니다."},
+  seize:   {t:"틈을 보는 눈", p:"남들이 지나친 자리에서 이익을 찾아냅니다. 협상·중개·타이밍처럼 사람과 정보가 겹치는 곳에서 특히 강합니다. 약점은 동시에 여러 개를 벌인다는 것. 세 개를 반쯤 하는 것보다 하나를 끝까지 미는 편이 당신에겐 훨씬 이득입니다."},
+  recover: {t:"무너진 다음이 더 강하다", p:"손실 자체보다 손실 이후의 복원력이 뛰어난 유형입니다. 위기에서 판단이 오히려 선명해집니다. 다만 회복이 잘 되기 때문에 같은 실수를 반복할 여지도 큽니다. 회복할 때마다 원인을 한 줄씩 남겨두세요."}
+};
+function renderInvestor(){
+  const top = AXES.map(a=>[a.k, SCORE[a.k]]).sort((a,b)=>b[1]-a[1])[0][0];
+  const low = AXES.map(a=>[a.k, SCORE[a.k]]).sort((a,b)=>a[1]-b[1])[0];
+  const lowName = AXES.find(a=>a.k===low[0]).n;
+  $("#invTitle").textContent = NATURE[top].t;
+  $("#invBody").innerHTML = NATURE[top].p +
+    ` <span style="color:var(--paper)">가장 약한 축은 <b style="color:var(--brass-hi);font-weight:500">${lowName}(${low[1]})</b>입니다. 이 축이 무너지는 순간이 당신의 손실이 커지는 지점입니다.</span>`;
+  dealIndex = 0; store.picks = {}; renderDeal();
+}
+/* 결정 체크 */
+const DEALS = [
+  {q:"보유 종목이 이틀 만에 18% 빠졌습니다.", ctx:"실적은 그대로인데 업종 전체가 밀렸습니다. 계좌를 여는 순간 손이 먼저 움직입니다.",
+   opts:[{t:"손절하고 나온다. 이유는 나중에 찾는다.", ax:"impulse", hi:true},
+         {t:"이유를 확인할 때까지 아무것도 하지 않는다.", ax:"patience", hi:true},
+         {t:"같은 가격대에서 물량을 더 담는다.", ax:"risk", hi:true}]},
+  {q:"연 12% 수익을 약속하는 제안이 들어왔습니다.", ctx:"아는 사람의 소개고, 구조는 절반쯤만 이해됩니다. 결정은 이번 주까지 해야 합니다.",
+   opts:[{t:"이해 못 한 구조엔 넣지 않는다. 거절한다.", ax:"recover", hi:true},
+         {t:"금액을 줄여서 일단 들어간다.", ax:"seize", hi:true},
+         {t:"소개한 사람을 믿고 제시된 금액대로 넣는다.", ax:"impulse", hi:true}]},
+  {q:"3년째 들고 있는 자산이 제자리입니다.", ctx:"손실은 아니지만 그동안 다른 데 넣었으면 벌었을 돈이 눈에 밟힙니다.",
+   opts:[{t:"기한을 정하고, 그 안에 안 되면 정리한다.", ax:"patience", hi:false},
+         {t:"지금 정리하고 움직이는 쪽으로 갈아탄다.", ax:"seize", hi:true},
+         {t:"더 기다린다. 오를 자리라고 본다.", ax:"patience", hi:true}]}
+];
+let dealIndex = 0;
+function renderDeal(){
+  const box = $("#invDeal");
+  if(dealIndex >= DEALS.length){
+    const hits = Object.values(store.picks).filter(Boolean).length;
+    box.innerHTML = `
+      <div class="deal__meta"><span class="deal__n">DECISION CHECK · 완료</span></div>
+      <h3 class="deal__q">3개 중 ${hits}개에서 당신은 팔자대로 움직였습니다.</h3>
+      <p class="deal__ctx">${hits >= 2
+        ? "패턴이 뚜렷합니다. 이 정도면 규칙을 세워도 지켜질 확률이 높습니다. 다만 뚜렷한 만큼 시장이 그 패턴을 역이용하는 국면에서 크게 다칩니다. 손실 한도를 숫자로 못 박아 두세요."
+        : "판단이 사주의 기본 성향과 다르게 나왔습니다. 학습으로 눌러온 흔적이거나, 지금 대운이 성향을 반대로 밀고 있는 국면입니다. 어느 쪽인지는 昔에서 과거 손실의 해를 짚어보면 드러납니다."}</p>
+      <button class="btn" id="dealAgain" style="margin-top:14px">다시 해보기</button>`;
+    $("#dealAgain").addEventListener("click", ()=>{ dealIndex = 0; store.picks = {}; renderDeal(); });
+    return;
+  }
+  const D = DEALS[dealIndex];
+  box.innerHTML = `
+    <div class="deal__meta">
+      <span class="deal__n">DECISION CHECK · ${dealIndex+1} / ${DEALS.length}</span>
+      <span class="deal__n">실제 결정 순간 재현</span>
+    </div>
+    <h3 class="deal__q">${D.q}</h3>
+    <p class="deal__ctx">${D.ctx}</p>
+    <div class="opts">${D.opts.map((o,i)=>`
+      <button class="opt" data-i="${i}"><span class="opt__k">${["甲","乙","丙"][i]}</span><span class="opt__t">${o.t}</span></button>`).join("")}</div>`;
+  box.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => choose(+b.dataset.i)));
+}
+function choose(i){
+  const D = DEALS[dealIndex], o = D.opts[i];
+  const s = SCORE[o.ax], axName = AXES.find(a=>a.k===o.ax).n;
+  const strong = o.hi ? s >= 55 : s < 45;
+  store.picks[dealIndex] = strong;
+
+  const box = $("#invDeal");
+  box.querySelectorAll(".opt").forEach((b,j)=>{ b.disabled = true; if(j===i) b.classList.add("is-pick"); });
+  const j = document.createElement("div");
+  j.className = "judge";
+  j.innerHTML = strong
+    ? `<span class="judge__tag tag-match">패턴 일치 · ${axName} ${s}</span>이 선택은 당신의 <b>${axName}</b> 수치 그대로입니다. 예측 가능하다는 뜻이고, 규칙을 세우면 잘 지켜진다는 뜻이기도 합니다. ${o.ax==="impulse"?"다만 충동 축에서의 일치는 위험합니다. 이 선택은 ‘결정’이 아니라 ‘반응’이었을 확률이 높습니다.":"이 축은 당신의 무기입니다. 여기에 자금을 집중하는 편이 낫습니다."}`
+    : `<span class="judge__tag ${s<45?"tag-risk":"tag-mid"}">패턴 이탈 · ${axName} ${s}</span>사주상 <b>${axName}</b>은 ${s}로 강한 축이 아닌데, 이번엔 그쪽으로 움직였습니다. 머리로 누른 선택이라면 좋은 신호입니다. 다만 이런 선택은 오래 못 갑니다. 압박이 커지면 원래 축으로 돌아가니, 규칙을 사람이 아니라 시스템(자동 매도·정기 이체)에 걸어두세요.`;
+  box.appendChild(j);
+  const nx = document.createElement("button");
+  nx.className = "btn"; nx.style.marginTop = "14px";
+  nx.textContent = dealIndex === DEALS.length-1 ? "결과 보기" : "다음 상황";
+  nx.addEventListener("click", ()=>{ dealIndex++; renderDeal(); });
+  box.appendChild(nx);
+}
+$("#invTraits").addEventListener("mouseover", e => {
+  const t = e.target.closest(".trait"); if(!t) return;
+  $$("#invTraits .trait").forEach(x=>x.classList.toggle("is-hot", x===t));
+});
+
+/* 마켓 티커 (예시 데이터) */
+const MARKET = [
+  ["KOSPI","2,684.12","+0.62%",1],["KOSDAQ","841.07","-0.31%",0],
+  ["원/달러","1,362.40","+4.10",1],["국고채 3년","3.021%","-0.014",0],
+  ["S&P 500","5,918.44","+0.28%",1],["금 현물","$2,712","+0.9%",1],
+  ["비트코인","₩94,820,000","-1.7%",0],["서울 아파트 매매지수","98.4","+0.11",1]
+];
+(function(){
+  const row = MARKET.map(([n,v,c,u])=>
+    `<span class="tick__i"><b>${n}</b>${v} <span class="${u?"up":"down"}">${c}</span></span>`).join("");
+  $("#tickRun").innerHTML = row + row;
+})();
+
+/* ═══════════════════════════════════════════════════════════
+   8. 기동
+   ═══════════════════════════════════════════════════════════ */
+renderLog();
+rebuild();
+</script>
+</body>
+</html>
