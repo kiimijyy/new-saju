@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>천기 CHEONGI</title>
+<meta name="description" content="The weather you were born with — Korean four-pillar time reading, rebuilt as a personal weather service.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..800;1,6..72,300..800&family=Noto+Serif+KR:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* ════════════════════════════════════════════════════════════
+   천기 CHEONGI — synoptic chart design tokens
+   cool chart paper · ink · vermilion now-line · five forces
+   ════════════════════════════════════════════════════════════ */
+:root{
+  --paper:#EDF1F4;
+  --paper-hi:#F8FAFB;
+  --paper-lo:#E2E8ED;
+  --ink:#131A21;
+  --ink-2:#3C4854;
+  --muted:#5B6773;
+  --faint:#8C97A3;
+  --hair:#C9D2DA;
+  --hair-lo:#DAE1E7;
+  --now:#B5321A;
+  --now-soft:rgba(181,50,26,.09);
+
+  --mok:#008300;
+  --hwa:#e34948;
+  --to:#dd9500;
+  --geum:#4a3aa7;
+  --su:#2a78d6;
+
+  --serif:"Newsreader", "Noto Serif KR", Georgia, serif;
+  --sans:"IBM Plex Sans","IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  --w:1080px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15.5px;
+  line-height:1.7;
+  word-break:keep-all;
+  overflow-x:clip;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:inherit}
+button{font-family:inherit}
+b,strong{font-weight:600}
+
+/* mono utility */
+.mn{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* ── topbar ─────────────────────────────────────────────── */
+.top{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;gap:18px;
+  padding:10px 22px;
+  background:color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--hair);
+}
+.top__mark{display:flex;align-items:baseline;gap:10px;text-decoration:none}
+.top__ko{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:.12em}
+.top__en{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--muted)}
+.top__spacer{flex:1}
+.lang{display:flex;border:1px solid var(--hair);background:var(--paper-hi)}
+.lang button{
+  all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+  padding:5px 11px;color:var(--muted);
+}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi)}
+.lang button:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
+.top__cta{
+  all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+  padding:7px 14px;background:var(--now);color:#FFF6F2;
+}
+.top__cta:hover{background:#9C2A14}
+.top__cta:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ── hero ───────────────────────────────────────────────── */
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;overflow:hidden}
+#iso{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero__corner{
+  position:absolute;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+  color:var(--faint);pointer-events:none;text-transform:uppercase;
+}
+.hero__corner--tl{top:64px;left:22px}
+.hero__corner--tr{top:64px;right:22px;text-align:right}
+.hero__corner--bl{bottom:18px;left:22px}
+.hero__corner--br{bottom:18px;right:22px;text-align:right}
+.hero__in{
+  position:relative;z-index:2;width:100%;max-width:var(--w);margin:0 auto;
+  padding:110px 24px 70px;
+  display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center;
+}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 18px;
+}
+.eyebrow .no{color:var(--now)}
+h1{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(44px,6.6vw,84px);line-height:1.02;letter-spacing:-.015em;
+  margin:0 0 24px;text-wrap:balance;
+}
+h1 em{font-style:italic;font-weight:400}
+.lede{font-size:17px;color:var(--ink-2);max-width:34em;margin:0}
+[data-lang="ko"] .lede{font-size:16px}
+
+/* birth console */
+.console{
+  background:var(--paper-hi);border:1px solid var(--ink);
+  box-shadow:6px 6px 0 rgba(19,26,33,.08);
+}
+.console__head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 16px;border-bottom:1px solid var(--hair);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--muted);
+  text-transform:uppercase;
+}
+.console__dot{width:7px;height:7px;border-radius:50%;background:var(--now);animation:blink 2.4s infinite}
+@keyframes blink{0%,70%{opacity:1}85%{opacity:.25}100%{opacity:1}}
+.console__body{padding:18px 16px 16px;display:grid;gap:14px}
+.field label{
+  display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px;
+}
+.field input,.field select{
+  width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);
+  background:var(--paper);border:1px solid var(--hair);padding:9px 10px;
+}
+.field input:focus,.field select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.field--row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.segbtns{display:flex;border:1px solid var(--hair)}
+.segbtns button{
+  all:unset;cursor:pointer;flex:1;text-align:center;padding:8px 0;
+  font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--paper);
+}
+.segbtns button[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi)}
+.segbtns button:focus-visible{outline:2px solid var(--now);outline-offset:-2px}
+.console__live{
+  border-top:1px dashed var(--hair);padding-top:12px;
+  font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--ink-2);min-height:44px;
+}
+.console__live .gz{font-weight:600}
+.go{
+  all:unset;cursor:pointer;text-align:center;
+  font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;
+  background:var(--now);color:#FFF6F2;padding:14px 0;
+  transition:background .15s var(--ease);
+}
+.go:hover{background:#9C2A14}
+.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.console__note{font-size:11.5px;color:var(--faint);font-family:var(--mono);line-height:1.6}
+
+/* ── weather-front divider ──────────────────────────────── */
+.front{
+  height:12px;max-width:var(--w);margin:0 auto;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cpath d='M0 10.5 H72' stroke='%23131A21' stroke-width='1' opacity='.5'/%3E%3Cpath d='M8 10.5 L15 2.5 L22 10.5 Z' fill='%232a78d6' opacity='.75'/%3E%3Cpath d='M40 10.5 a7.5 7.5 0 0 1 15 0 Z' fill='%23e34948' opacity='.75'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;
+  opacity:.85;
+}
+
+/* ── sections ───────────────────────────────────────────── */
+section{max-width:var(--w);margin:0 auto;padding:88px 24px 40px}
+.sec-head{margin-bottom:34px}
+.sec-eyebrow{
+  font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--muted);display:flex;align-items:center;gap:12px;margin-bottom:14px;
+}
+.sec-eyebrow::after{content:"";flex:1;height:1px;background:var(--hair)}
+.sec-eyebrow .no{color:var(--now)}
+h2{
+  font-family:var(--serif);font-weight:500;font-size:clamp(30px,4vw,46px);
+  line-height:1.12;letter-spacing:-.012em;margin:0 0 10px;text-wrap:balance;
+}
+h2 em{font-style:italic;font-weight:400}
+.sec-sub{color:var(--muted);max-width:44em;margin:0;font-size:15px}
+
+.card{background:var(--paper-hi);border:1px solid var(--hair);padding:24px;min-width:0}
+.card--ink{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* specimen badge */
+.specimen{
+  display:none;margin:0 auto;max-width:var(--w);padding:0 24px;
+}
+.specimen.is-on{display:block}
+.specimen__in{
+  margin-top:56px;border:1px dashed var(--faint);background:var(--paper-hi);
+  padding:10px 16px;font-family:var(--mono);font-size:12px;color:var(--muted);
+  display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+}
+.specimen__in a{color:var(--now);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ── station id (sky type) ──────────────────────────────── */
+.sky{display:grid;grid-template-columns:300px 1fr;gap:0;border:1px solid var(--ink);background:var(--paper-hi);box-shadow:8px 8px 0 rgba(19,26,33,.07)}
+.sky__seal{
+  background:var(--ink);color:var(--paper-hi);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:38px 20px;gap:8px;position:relative;overflow:hidden;
+}
+.sky__seal::after{
+  content:"";position:absolute;inset:10px;border:1px solid rgba(248,250,251,.25);pointer-events:none;
+}
+.sky__hanja{font-family:var(--serif);font-size:96px;line-height:1;font-weight:500}
+.sky__callsign{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:rgba(248,250,251,.65);text-transform:uppercase}
+.sky__elchip{font-family:var(--mono);font-size:11px;letter-spacing:.14em;padding:3px 10px;border:1px solid rgba(248,250,251,.4)}
+.sky__body{padding:30px 32px;display:flex;flex-direction:column;gap:16px}
+.sky__name{font-family:var(--serif);font-size:clamp(28px,3.4vw,40px);font-weight:500;line-height:1.1;margin:0}
+.sky__name small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--muted);margin-top:8px;text-transform:uppercase}
+.sky__essence{font-size:16.5px;color:var(--ink-2);margin:0;max-width:36em}
+.sky__rows{display:grid;gap:0;border-top:1px solid var(--hair)}
+.sky__row{display:grid;grid-template-columns:130px 1fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--hair-lo);font-size:14.5px;color:var(--ink-2)}
+.sky__row dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;align-self:start;padding-top:3px}
+.sky__row--clear dt{color:var(--mok)}
+.sky__row--storm dt{color:var(--now)}
+.sky__row dd{margin:0}
+.sky__return{display:none;font-family:var(--mono);font-size:12px}
+.sky__return.is-on{display:block}
+.sky__return a{color:var(--now);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+.tenstrip{margin-top:22px}
+.tenstrip__label{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.tenstrip__row{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.tchip{
+  all:unset;cursor:pointer;text-align:center;padding:10px 2px 8px;
+  border:1px solid var(--hair);background:var(--paper-hi);
+  transition:transform .12s var(--ease), border-color .12s var(--ease);
+}
+.tchip:hover{transform:translateY(-3px);border-color:var(--ink)}
+.tchip:focus-visible{outline:2px solid var(--now);outline-offset:1px}
+.tchip.is-me{border-color:var(--now);box-shadow:0 0 0 1px var(--now)}
+.tchip__h{font-family:var(--serif);font-size:22px;line-height:1.1;display:block}
+.tchip__n{font-family:var(--mono);font-size:9px;letter-spacing:.04em;color:var(--muted);display:block;margin-top:4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── readout ────────────────────────────────────────────── */
+.readout{display:grid;grid-template-columns:.9fr 1.1fr;gap:16px;align-items:stretch}
+.pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pillar{
+  border:1px solid var(--hair);background:var(--paper-hi);text-align:center;
+  padding:14px 4px 12px;display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.pillar--day{border-color:var(--ink);box-shadow:3px 3px 0 rgba(19,26,33,.1)}
+.pillar__lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.pillar__h{font-family:var(--serif);font-size:30px;line-height:1.15;font-weight:500}
+.pillar__god{font-family:var(--mono);font-size:9px;color:var(--faint);letter-spacing:.02em;white-space:nowrap}
+.forces{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.force{display:grid;grid-template-columns:118px minmax(0,1fr) 42px;gap:12px;align-items:center}
+.force__lab{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
+.force__lab b{font-family:var(--serif);font-size:15px;margin-right:2px}
+.force__track{height:14px;background:var(--paper-lo);position:relative}
+.force__bar{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;transition:width .7s var(--ease)}
+.force__val{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right}
+.balance{margin-top:18px;border-top:1px dashed var(--hair);padding-top:14px;font-size:14.5px;color:var(--ink-2)}
+.balance b.el{font-weight:600}
+
+/* ── seasons ────────────────────────────────────────────── */
+.band-wrap{overflow-x:auto;padding-bottom:6px}
+.band{display:flex;gap:2px;min-width:760px;position:relative;align-items:stretch}
+.season{
+  all:unset;cursor:pointer;flex:1;min-width:72px;position:relative;
+  padding:14px 8px 12px;text-align:center;background:var(--paper-hi);
+  border:1px solid var(--hair);border-top:4px solid var(--hair);
+  transition:background .15s var(--ease);
+}
+.season:hover{background:var(--paper-lo)}
+.season:focus-visible{outline:2px solid var(--now);outline-offset:1px}
+.season[aria-pressed="true"]{background:var(--ink);color:var(--paper-hi)}
+.season[aria-pressed="true"] .season__age{color:var(--faint)}
+.season__age{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--muted);display:block}
+.season__gz{font-family:var(--serif);font-size:22px;display:block;margin:4px 0 2px}
+.season__god{font-family:var(--mono);font-size:8.5px;letter-spacing:.02em;display:block;color:var(--faint);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.season--now{box-shadow:0 0 0 2px var(--now);z-index:1}
+.season__here{
+  position:absolute;top:-26px;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--now);white-space:nowrap;
+}
+.season-read{margin-top:26px;display:grid;grid-template-columns:auto 1fr;gap:24px;border-left:3px solid var(--now);padding:4px 0 4px 22px}
+.season-read__gz{font-family:var(--serif);font-size:54px;line-height:1;font-weight:500;min-width:70px}
+.season-read__meta{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.season-read__title{font-family:var(--serif);font-size:24px;font-weight:500;margin:0 0 8px}
+.season-read__txt{margin:0;color:var(--ink-2);max-width:46em;font-size:15px}
+
+/* ── forecast ───────────────────────────────────────────── */
+.fx{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.fxcard{border:1px solid var(--ink);background:var(--paper-hi);display:flex;flex-direction:column}
+.fxcard__head{
+  display:flex;justify-content:space-between;align-items:center;padding:10px 18px;
+  border-bottom:1px solid var(--hair);font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+}
+.fxcard__body{padding:20px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.fxcard__front{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.fxcard__gz{font-family:var(--serif);font-size:42px;font-weight:500;line-height:1}
+.fxcard__sys{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.fxcard__txt{margin:0;color:var(--ink-2);font-size:15px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.chip{
+  font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:5px 10px;border:1px solid var(--hair);
+}
+.chip--do{border-color:var(--mok);color:var(--mok)}
+.chip--dont{border-color:var(--now);color:var(--now)}
+
+/* ── crosswinds ─────────────────────────────────────────── */
+.cross{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.cross__form{display:grid;gap:14px}
+.meet{min-height:280px;display:flex;flex-direction:column}
+.meet__stations{display:flex;align-items:center;justify-content:center;gap:26px;padding:26px 0 18px}
+.mst{text-align:center}
+.mst__h{font-family:var(--serif);font-size:44px;line-height:1;font-weight:500;display:block}
+.mst__n{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);margin-top:6px;text-transform:uppercase;display:block}
+.meet__arrow{font-family:var(--mono);font-size:12px;color:var(--now);letter-spacing:.1em;white-space:nowrap}
+.meet__verdict{font-family:var(--serif);font-size:clamp(20px,2.6vw,27px);font-weight:500;font-style:italic;text-align:center;margin:0 auto 14px;max-width:24em;line-height:1.35;text-wrap:balance}
+.meet__rows{border-top:1px solid var(--hair);display:grid}
+.meet__row{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:11px 0;border-bottom:1px solid var(--hair-lo);font-size:14px;color:var(--ink-2)}
+.meet__row dt{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.meet__row dd{margin:0}
+.meet__empty{margin:auto;text-align:center;color:var(--faint);font-family:var(--mono);font-size:12.5px;padding:40px 20px;line-height:2}
+
+/* ── storm ──────────────────────────────────────────────── */
+.storm{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:stretch}
+.gauges{display:flex;flex-direction:column;gap:15px}
+.gauge__top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.gauge__lab{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.gauge__val{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.gauge__track{height:10px;background:var(--paper-lo);position:relative}
+.gauge__bar{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:0 4px 4px 0;transition:width .7s var(--ease)}
+.gauge__note{font-size:12.5px;color:var(--muted);margin-top:4px}
+.protocol__rule{font-family:var(--serif);font-size:20px;line-height:1.45;font-style:italic;margin:10px 0 0}
+.protocol__tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.protocol hr{border:0;border-top:1px dashed rgba(248,250,251,.25);margin:18px 0}
+.card--ink .protocol__rule{color:var(--paper-hi)}
+.storm__disclaim{grid-column:1 / -1;font-family:var(--mono);font-size:11px;color:var(--faint);line-height:1.7}
+
+/* ── backcast ───────────────────────────────────────────── */
+.back{display:grid;grid-template-columns:1fr;gap:16px}
+.back__ctl{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.back__year{font-family:var(--serif);font-size:60px;font-weight:500;line-height:1;min-width:150px}
+.back__slider{flex:1;min-width:220px}
+input[type=range]{width:100%;accent-color:var(--now);background:transparent}
+.back__meta{font-family:var(--mono);font-size:11.5px;color:var(--muted);letter-spacing:.06em;line-height:2}
+.back__read{border-left:3px solid var(--hair);padding-left:20px;color:var(--ink-2);font-size:15px;max-width:46em}
+.back__note{display:grid;gap:10px}
+.back__note textarea{
+  width:100%;min-height:74px;resize:vertical;background:var(--paper);border:1px solid var(--hair);
+  font-family:var(--sans);font-size:14px;color:var(--ink);padding:12px;line-height:1.6;
+}
+.back__note textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.back__notebar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn2{
+  all:unset;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--ink);padding:8px 16px;background:var(--paper-hi);
+}
+.btn2:hover{background:var(--ink);color:var(--paper-hi)}
+.btn2:focus-visible{outline:2px solid var(--now);outline-offset:2px}
+.lognotes{display:grid;gap:8px}
+.lognote{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:10px 0;border-bottom:1px solid var(--hair-lo);font-size:14px;color:var(--ink-2)}
+.lognote .yr{font-family:var(--mono);font-size:12px;color:var(--now)}
+
+/* ── dispatches (content system) ────────────────────────── */
+.disp{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.disp .card{display:flex;flex-direction:column;gap:10px}
+.disp__time{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--now)}
+.disp h3{font-family:var(--serif);font-size:23px;font-weight:500;margin:0;line-height:1.2}
+.disp p{margin:0;color:var(--ink-2);font-size:14.5px}
+.epigraph{
+  margin-top:60px;padding:44px 34px;background:var(--ink);color:var(--paper-hi);
+  text-align:center;
+}
+.epigraph blockquote{
+  margin:0 auto;max-width:26em;font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:clamp(21px,3vw,29px);line-height:1.5;text-wrap:balance;
+}
+.epigraph cite{display:block;font-family:var(--mono);font-style:normal;font-size:10.5px;letter-spacing:.26em;color:var(--faint);margin-top:18px;text-transform:uppercase}
+
+/* ── footer ─────────────────────────────────────────────── */
+footer{max-width:var(--w);margin:0 auto;padding:44px 24px 60px;color:var(--faint);font-size:12.5px}
+footer .frow{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--hair);padding-top:22px}
+footer .mn{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+footer p{margin:6px 0 0;max-width:60em;line-height:1.8}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.rv.is-in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .rv{opacity:1;transform:none;transition:none}
+  .console__dot{animation:none}
+  *{transition:none !important}
+}
+@media (max-width:640px){
+  .top{padding:8px 12px;gap:8px}
+  .top__mark{white-space:nowrap}
+  .top__ko{font-size:16px;letter-spacing:.08em}
+  .lang button{padding:4px 8px;white-space:nowrap}
+  .top__cta{padding:6px 9px;font-size:10px;letter-spacing:.06em;white-space:nowrap}
+}
+@media (max-width:920px){
+  .hero__in{grid-template-columns:1fr;padding-top:96px;gap:30px}
+  .hero__corner--tr,.hero__corner--br{display:none}
+  .sky{grid-template-columns:1fr}
+  .sky__seal{flex-direction:row;padding:20px;gap:18px}
+  .sky__hanja{font-size:54px}
+  .readout,.fx,.cross,.storm{grid-template-columns:1fr}
+  .tenstrip__row{grid-template-columns:repeat(5,1fr)}
+  .disp{grid-template-columns:1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .top__en{display:none}
+}
+</style>
+</head>
+<body data-lang="en">
+
+<header class="top">
+  <a class="top__mark" href="#sky-hero">
+    <span class="top__ko">천기</span>
+    <span class="top__en">CHEONGI · INNER WEATHER SERVICE</span>
+  </a>
+  <span class="top__spacer"></span>
+  <nav class="lang" aria-label="Language">
+    <button id="langEn" aria-pressed="true">EN</button>
+    <button id="langKo" aria-pressed="false">한국어</button>
+  </nav>
+  <button class="top__cta" id="topCta" data-t="topCta">OPEN THE STATION</button>
+</header>
+
+<!-- ═══════════ HERO ═══════════ -->
+<div class="hero" id="sky-hero">
+  <canvas id="iso" aria-hidden="true"></canvas>
+  <span class="hero__corner hero__corner--tl" id="cornerTL">SURFACE ANALYSIS · KST</span>
+  <span class="hero__corner hero__corner--tr">ISOBARS AT 4 hPa<br>DATUM: 立春</span>
+  <span class="hero__corner hero__corner--bl" data-t="cornerBL">EST. THREE KINGDOMS PERIOD · REBUILT 2026</span>
+  <span class="hero__corner hero__corner--br">37.5°N 127.0°E<br>SEOUL STATION</span>
+
+  <div class="hero__in">
+    <div>
+      <p class="eyebrow"><span class="no">●</span>&nbsp; <span data-t="heroEyebrow">SYNOPTIC REPORT · 관측보고 № 1</span></p>
+      <h1 id="heroH1">You were born <em>with weather.</em></h1>
+      <p class="lede" data-t="heroLede">Saju, Korea’s twelve-hundred-year-old practice of reading time, was never fortune-telling — it was meteorology for a life. Four pillars of time: the year, month, day and hour you arrived. We rebuilt the instrument. Enter a birth; get a climate.</p>
+    </div>
+
+    <div class="console" role="form" aria-label="Birth console">
+      <div class="console__head">
+        <span data-t="consoleTitle">STATION INTAKE · 관측 입력</span>
+        <span class="console__dot" aria-hidden="true"></span>
+      </div>
+      <div class="console__body">
+        <div class="field">
+          <label for="inDate" data-t="labDate">DATE OF ARRIVAL · 도착일</label>
+          <input id="inDate" type="date" min="1930-01-01" max="2026-12-31" value="1993-10-26">
+        </div>
+        <div class="field--row">
+          <div class="field">
+            <label for="inHour" data-t="labHour">HOUR · 시각</label>
+            <select id="inHour"></select>
+          </div>
+          <div class="field">
+            <label id="labSex" data-t="labSex">SEASON DIRECTION · 대운</label>
+            <div class="segbtns" role="group" aria-labelledby="labSex">
+              <button id="sexM" data-sex="M" aria-pressed="false" data-t="sexM">M · 남</button>
+              <button id="sexF" data-sex="F" aria-pressed="true" data-t="sexF">F · 여</button>
+            </div>
+          </div>
+        </div>
+        <div class="console__live" id="livePrev" aria-live="polite"></div>
+        <button class="go" id="goBtn" data-t="goBtn">CHART MY SKY → 내 하늘 읽기</button>
+        <p class="console__note" data-t="consoleNote">Time unknown? Leave noon. Sex is used only to set the direction your ten-year seasons run — an old rule of the calendar, nothing more.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="specimen is-on" id="specimen">
+  <div class="specimen__in">
+    <span data-t="specimenTxt">READING A SPECIMEN CHART — the sections below show a sample sky until you enter your own.</span>
+    <a id="specimenGo" data-t="specimenGo">enter mine ↑</a>
+  </div>
+</div>
+
+<!-- ═══════════ 01 · STATION ID ═══════════ -->
+<section id="s-id">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">01</span><span data-t="e1">STATION ID · 일간</span></p>
+    <h2 id="h2-1">Ten skies. You were issued <em>one.</em></h2>
+    <p class="sec-sub" data-t="sub1">The day you were born carries a “day master” — one of ten elemental characters. It is the sky the rest of your chart happens to. Not a personality score: a material, with weather it loves and weather it hates.</p>
+  </div>
+
+  <div class="sky rv" id="skyCard">
+    <div class="sky__seal">
+      <span class="sky__callsign" id="skyCallsign">STATION —</span>
+      <span class="sky__hanja" id="skyHanja">—</span>
+      <span class="sky__elchip" id="skyElchip">—</span>
+    </div>
+    <div class="sky__body">
+      <h3 class="sky__name" id="skyName">—<small id="skySub"></small></h3>
+      <p class="sky__essence" id="skyEssence"></p>
+      <dl class="sky__rows">
+        <div class="sky__row sky__row--clear"><dt data-t="rowClear">CLEAR SKIES</dt><dd id="skyClear"></dd></div>
+        <div class="sky__row sky__row--storm"><dt data-t="rowStorm">STORM WARNING</dt><dd id="skyStorm"></dd></div>
+      </dl>
+      <p class="sky__return" id="skyReturn"><span data-t="peeking">Peeking at another sky.</span> <a id="skyReturnBtn" data-t="returnMine">return to mine →</a></p>
+    </div>
+  </div>
+
+  <div class="tenstrip rv">
+    <p class="tenstrip__label" data-t="stripLabel">THE FULL ISSUE — TAP TO PEEK · 열 가지 하늘</p>
+    <div class="tenstrip__row" id="tenstrip"></div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 02 · READOUT ═══════════ -->
+<section id="s-readout">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">02</span><span data-t="e2">STATION READOUT · 원국</span></p>
+    <h2 id="h2-2">The instrument panel <em>you arrived with.</em></h2>
+    <p class="sec-sub" data-t="sub2">Eight characters — two per pillar — and the balance of five forces running through them. Where the needle leans is where your weather comes from.</p>
+  </div>
+
+  <div class="readout rv">
+    <div class="card">
+      <p class="tenstrip__label" id="pillarsTitle" data-t="pillarsTitle">FOUR PILLARS · 사주팔자</p>
+      <div class="pillars" id="pillars"></div>
+      <p class="balance" id="pillarsMeta"></p>
+    </div>
+    <div class="card">
+      <p class="tenstrip__label" data-t="forcesTitle">FIVE FORCES · 오행 분포</p>
+      <div class="forces" id="forces" role="img" aria-label="Five element distribution"></div>
+      <p class="balance" id="balanceRead"></p>
+    </div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 03 · SEASONS ═══════════ -->
+<section id="s-seasons">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">03</span><span data-t="e3">LONG-RANGE · 대운</span></p>
+    <h2 id="h2-3">Life runs in <em>ten-year seasons.</em></h2>
+    <p class="sec-sub" data-t="sub3">Every decade, the prevailing system over your sky changes. This is the part horoscopes never had: a forecast with a timetable. Tap a season to read it.</p>
+  </div>
+
+  <div class="band-wrap rv" style="padding-top:30px">
+    <div class="band" id="band"></div>
+  </div>
+  <div class="season-read rv" id="seasonRead" hidden>
+    <div class="season-read__gz" id="srGz"></div>
+    <div>
+      <p class="season-read__meta" id="srMeta"></p>
+      <h3 class="season-read__title" id="srTitle"></h3>
+      <p class="season-read__txt" id="srTxt"></p>
+    </div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 04 · FORECAST ═══════════ -->
+<section id="s-forecast">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">04</span><span data-t="e4">SHORT-RANGE · 세운과 오늘</span></p>
+    <h2 id="h2-4">This year’s front, <em>and today’s.</em></h2>
+    <p class="sec-sub" data-t="sub4">Inside each season, years arrive like weather systems — and days like weather. Same instrument, shorter range. No scores out of a hundred; just what’s moving in, and what to do about it.</p>
+  </div>
+
+  <div class="fx rv">
+    <div class="fxcard">
+      <div class="fxcard__head"><span id="fxYearLab">THE YEAR</span><span class="mn" id="fxYearNum"></span></div>
+      <div class="fxcard__body">
+        <div class="fxcard__front">
+          <span class="fxcard__gz" id="fxYearGz"></span>
+          <span class="fxcard__sys" id="fxYearSys"></span>
+        </div>
+        <p class="fxcard__txt" id="fxYearTxt"></p>
+        <div class="chips" id="fxYearChips"></div>
+      </div>
+    </div>
+    <div class="fxcard">
+      <div class="fxcard__head"><span data-t="fxTodayLab">TODAY</span><span class="mn" id="fxTodayNum"></span></div>
+      <div class="fxcard__body">
+        <div class="fxcard__front">
+          <span class="fxcard__gz" id="fxTodayGz"></span>
+          <span class="fxcard__sys" id="fxTodaySys"></span>
+        </div>
+        <p class="fxcard__txt" id="fxTodayTxt"></p>
+        <div class="chips" id="fxTodayChips"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 05 · CROSSWINDS ═══════════ -->
+<section id="s-cross">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">05</span><span data-t="e5">CROSSWINDS · 궁합</span></p>
+    <h2 id="h2-5">When two skies <em>share a border.</em></h2>
+    <p class="sec-sub" data-t="sub5">Compatibility here isn’t a percentage. It’s a weather interaction: one sky feeds the other, cools it, shapes it, or mirrors it. Enter someone’s date and see what happens at the border.</p>
+  </div>
+
+  <div class="cross rv">
+    <div class="card cross__form">
+      <div class="field">
+        <label for="xDate" data-t="xLabDate">THEIR DATE · 상대의 생일</label>
+        <input id="xDate" type="date" min="1930-01-01" max="2026-12-31">
+      </div>
+      <div class="field">
+        <label for="xName" data-t="xLabName">CALL THEM · 호칭 (OPTIONAL)</label>
+        <input id="xName" type="text" maxlength="14" placeholder="—">
+      </div>
+      <button class="go" id="xGo" data-t="xGo">RUN THE BORDER → 기단 충돌</button>
+      <p class="console__note" data-t="xNote">Day-sky to day-sky. The full front analysis — month pillars, branch chemistry — is the deep report.</p>
+    </div>
+    <div class="card meet" id="meet">
+      <p class="meet__empty" id="meetEmpty" data-t="meetEmpty">TWO STATIONS REQUIRED<br>·<br>enter a second birth to run the interaction</p>
+      <div id="meetBody" hidden>
+        <div class="meet__stations">
+          <div class="mst"><span class="mst__h" id="meetA"></span><span class="mst__n" id="meetAName"></span></div>
+          <span class="meet__arrow" id="meetArrow">⇄</span>
+          <div class="mst"><span class="mst__h" id="meetB"></span><span class="mst__n" id="meetBName"></span></div>
+        </div>
+        <p class="meet__verdict" id="meetVerdict"></p>
+        <dl class="meet__rows">
+          <div class="meet__row"><dt data-t="meetRow1">THE SYSTEM</dt><dd id="meetSys"></dd></div>
+          <div class="meet__row"><dt data-t="meetRow2">FAIR WEATHER</dt><dd id="meetGood"></dd></div>
+          <div class="meet__row"><dt data-t="meetRow3">ADVISORY</dt><dd id="meetWatch"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 06 · STORM PROTOCOL ═══════════ -->
+<section id="s-storm">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">06</span><span data-t="e6">STORM PROTOCOL · 투자 기질</span></p>
+    <h2 id="h2-6">How you behave <em>in bad weather.</em></h2>
+    <p class="sec-sub" data-t="sub6">Not stock picks — never stock picks. Your chart describes a temperament: what you do when markets, careers, or plans hit turbulence. Know the reflex; write the rule before the storm.</p>
+  </div>
+
+  <div class="storm rv">
+    <div class="card">
+      <p class="tenstrip__label" data-t="gaugesTitle">TEMPERAMENT GAUGES · 계기판</p>
+      <div class="gauges" id="gauges"></div>
+    </div>
+    <div class="card card--ink protocol">
+      <p class="protocol__tag" data-t="protoTag1">YOUR STORM RULE · 폭풍 수칙</p>
+      <p class="protocol__rule" id="protoStorm"></p>
+      <hr>
+      <p class="protocol__tag" data-t="protoTag2">YOUR FAIR-WEATHER RULE · 맑은 날 수칙</p>
+      <p class="protocol__rule" id="protoCalm"></p>
+    </div>
+    <p class="storm__disclaim" data-t="stormDisclaim">TEMPERAMENT, NOT PREDICTION. NOTHING HERE IS INVESTMENT ADVICE — IT IS A MIRROR WITH A BAROMETER GLUED TO IT.</p>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 07 · BACKCAST ═══════════ -->
+<section id="s-backcast">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">07</span><span data-t="e7">BACKCAST · 지난 날씨</span></p>
+    <h2 id="h2-7">Forecasting works <em>backwards too.</em></h2>
+    <p class="sec-sub" data-t="sub7">Scrub to any year you’ve lived. See the system that was over you, and write down what actually happened. Your log becomes the station’s memory — and the proof, either way.</p>
+  </div>
+
+  <div class="back rv">
+    <div class="card">
+      <div class="back__ctl">
+        <span class="back__year" id="bcYear">—</span>
+        <input type="range" class="back__slider" id="bcSlider" min="1993" max="2026" value="2016" aria-label="Year">
+      </div>
+      <p class="back__meta" id="bcMeta"></p>
+      <p class="back__read" id="bcRead"></p>
+    </div>
+    <div class="card back__note">
+      <p class="tenstrip__label" id="bcNoteLab" data-t="bcNoteLab">WHAT ACTUALLY HAPPENED · 그해의 기록</p>
+      <textarea id="bcText" maxlength="400"></textarea>
+      <div class="back__notebar">
+        <span class="console__note" data-t="bcLocal">Kept on this device only.</span>
+        <button class="btn2" id="bcSave" data-t="bcSave">LOG IT</button>
+      </div>
+      <div class="lognotes" id="lognotes"></div>
+    </div>
+  </div>
+</section>
+
+<div class="front" role="presentation"></div>
+
+<!-- ═══════════ 08 · DISPATCHES ═══════════ -->
+<section id="s-dispatch">
+  <div class="sec-head rv">
+    <p class="sec-eyebrow"><span class="no">08</span><span data-t="e8">DISPATCHES · 발행 계획</span></p>
+    <h2 id="h2-8">A weather service <em>publishes.</em></h2>
+    <p class="sec-sub" data-t="sub8">Cheongi is run like a desk, not a vending machine. What the station sends, and when:</p>
+  </div>
+
+  <div class="disp rv">
+    <div class="card">
+      <span class="disp__time" data-t="d1t">DAILY · 06:06 KST</span>
+      <h3 data-t="d1h">The 6:06 Forecast</h3>
+      <p data-t="d1p">Your day’s weather in three lines, before your first meeting. One thing to try, one to sidestep, one hour that matters. No streaks, no stamps — you come back because it’s useful, or we deserve to be deleted.</p>
+    </div>
+    <div class="card">
+      <span class="disp__time" data-t="d2t">24× A YEAR · ON THE SOLAR TERMS</span>
+      <h3 data-t="d2h">Front Reports</h3>
+      <p data-t="d2p">Dispatches on the twenty-four solar terms — when the sky actually changes gear, not on the 1st of the month. Each one reads the incoming term against your chart: what this front asks of your sky in particular.</p>
+    </div>
+    <div class="card">
+      <span class="disp__time" data-t="d3t">ON DEMAND · MADE TO BE SENT</span>
+      <h3 data-t="d3h">Station Cards</h3>
+      <p data-t="d3p">Your sky, your season, your border-with-someone — as cards designed for the group chat. The crosswinds card has ended arguments and started at least one relationship. Send responsibly.</p>
+    </div>
+    <div class="card">
+      <span class="disp__time" data-t="d4t">QUARTERLY · A FIVE-MINUTE VISIT</span>
+      <h3 data-t="d4h">The Check-in</h3>
+      <p data-t="d4p">Four questions, once a season: what changed, what looms, what you decided, what it cost. The station reads your next year against your actual life — because the same sky over a different life is different weather.</p>
+    </div>
+  </div>
+
+  <div class="epigraph rv">
+    <blockquote id="epiQuote">“천기누설 — <em>leaking heaven’s timing.</em> For centuries that was the crime. We’re a newsroom. Leaking is the job.”</blockquote>
+    <cite data-t="epiCite">CHEONGI · AN INNER WEATHER SERVICE BY SEOUL ECONOMIC DAILY</cite>
+  </div>
+</section>
+
+<footer>
+  <div class="frow">
+    <span class="mn">천기 CHEONGI — INNER WEATHER SERVICE</span>
+    <span class="mn">SEOUL STATION · 37.5°N 127.0°E</span>
+  </div>
+  <p data-t="foot1">Cheongi is an instrument for self-reflection, built on the classical four-pillar calendar. It forecasts weather, not events; it never replaces your judgment, your doctor, or your risk tolerance. Storm Protocol is temperament analysis and is not investment advice.</p>
+  <p data-t="foot2">Prototype ephemeris: solar terms are approximated to the calendar day; readings use day-granularity pillars. Production uses the full 만세력 almanac.</p>
+</footer>
+
+<script>
+"use strict";
+/* ════════════════════════════════════════════════════════════
+   engine — pillars / five forces / ten gods / decade seasons
+   ════════════════════════════════════════════════════════════ */
+const STEM   = ["갑","을","병","정","무","기","경","신","임","계"];
+const STEM_H = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const BR     = ["자","축","인","묘","진","사","오","미","신","유","술","해"];
+const BR_H   = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const STEM_EL = ["목","목","화","화","토","토","금","금","수","수"];
+const BR_EL   = ["수","토","목","목","토","화","화","토","금","금","토","수"];
+const STEM_YIN = [0,1,0,1,0,1,0,1,0,1];
+/* dominant hidden stem of each branch → for branch ten-god */
+const BR_MAIN_STEM = [9,5,0,1,4,2,3,5,6,7,4,8];
+
+const GEN = {목:"화", 화:"토", 토:"금", 금:"수", 수:"목"};
+const CTL = {목:"토", 토:"수", 수:"화", 화:"금", 금:"목"};
+
+const EL = {
+  목:{h:"木", css:"var(--mok)", en:"WOOD", ko:"목"},
+  화:{h:"火", css:"var(--hwa)", en:"FIRE", ko:"화"},
+  토:{h:"土", css:"var(--to)",  en:"EARTH", ko:"토"},
+  금:{h:"金", css:"var(--geum)",en:"METAL", ko:"금"},
+  수:{h:"水", css:"var(--su)",  en:"WATER", ko:"수"}
+};
+
+function tenGod(dayStemIdx, tStemIdx){
+  const me = STEM_EL[dayStemIdx], myYin = STEM_YIN[dayStemIdx];
+  const tEl = STEM_EL[tStemIdx],  same = STEM_YIN[tStemIdx] === myYin;
+  if(tEl === me)        return same ? "비견" : "겁재";
+  if(GEN[me] === tEl)   return same ? "식신" : "상관";
+  if(CTL[me] === tEl)   return same ? "편재" : "정재";
+  if(CTL[tEl] === me)   return same ? "편관" : "정관";
+  return same ? "편인" : "정인";
+}
+const GROUP_OF = {비견:"비겁",겁재:"비겁",식신:"식상",상관:"식상",편재:"재성",정재:"재성",편관:"관성",정관:"관성",편인:"인성",정인:"인성"};
+
+const D0 = Date.UTC(2000,0,1);           /* 2000-01-01 = 무오일 (index 54) */
+const DAY_ANCHOR = 54;
+const dayNo = d => Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) - D0)/86400000);
+const gz = i => ({s:((i%10)+10)%10, b:((i%12)+12)%12});
+const gzH = o => STEM_H[o.s]+BR_H[o.b];
+const gzKo = o => STEM[o.s]+BR[o.b];
+
+const TERM_DAY = [5,4,6,5,6,6,7,8,8,8,7,7];
+function solarMonthIndex(d){
+  const m = d.getMonth(), day = d.getDate();
+  let k = (day >= TERM_DAY[m]) ? m : (m+11)%12;
+  return ((k - 1) + 12) % 12;                 /* 0 = 寅월 */
+}
+function buildChart(d, sex){
+  const beforeIpchun = (d.getMonth() < 1) || (d.getMonth() === 1 && d.getDate() < 4);
+  const solarYear = beforeIpchun ? d.getFullYear()-1 : d.getFullYear();
+  const Y = gz(((solarYear - 4) % 60 + 60) % 60);
+  const mIdx = solarMonthIndex(d);
+  const M = { s:((Y.s % 5) * 2 + 2 + mIdx) % 10, b:(mIdx + 2) % 12 };
+  const D = gz(((DAY_ANCHOR + dayNo(d)) % 60 + 60) % 60);
+  const hb = Math.floor(((d.getHours() + 1) % 24) / 2);
+  const H = { s:((D.s % 5) * 2 + hb) % 10, b:hb };
+
+  const count = {목:0,화:0,토:0,금:0,수:0};
+  [Y,M,D,H].forEach(p => { count[STEM_EL[p.s]] += 1.1; count[BR_EL[p.b]] += 1; });
+
+  /* full ten-god tally over 8 characters (branch via main hidden stem) */
+  const gods = {비견:0,겁재:0,식신:0,상관:0,편재:0,정재:0,편관:0,정관:0,편인:0,정인:0};
+  [Y,M,D,H].forEach(p => {
+    gods[tenGod(D.s, p.s)] += 1.1;
+    gods[tenGod(D.s, BR_MAIN_STEM[p.b])] += 1;
+  });
+  gods[tenGod(D.s, D.s)] -= 1.1;   /* the day master itself is the observer */
+
+  const yangYear = STEM_YIN[Y.s] === 0;
+  const forward = (yangYear && sex === "M") || (!yangYear && sex === "F");
+  const term = new Date(d.getFullYear(), d.getMonth(), TERM_DAY[d.getMonth()]);
+  const gap = Math.abs(Math.round((d - term)/86400000));
+  const startAge = Math.max(1, Math.min(10, Math.round(gap/3) || 3));
+  let mi = 0; for(let i=0;i<60;i++){ const g=gz(i); if(g.s===M.s && g.b===M.b){ mi=i; break; } }
+  const luck = [];
+  for(let i=1;i<=8;i++){
+    const idx = ((mi + (forward ? i : -i)) % 60 + 60) % 60;
+    luck.push({ age:startAge + (i-1)*10, gz:gz(idx) });
+  }
+  return { birth:d, sex, Y, M, D, H, count, gods, forward, startAge, luck,
+           dayStem:D.s, dayEl:STEM_EL[D.s] };
+}
+const yearGZ = y => gz(((y - 4) % 60 + 60) % 60);
+const dayGZ  = d => gz(((DAY_ANCHOR + dayNo(d)) % 60 + 60) % 60);
+function seasonAt(ch, year){
+  const age = year - ch.birth.getFullYear() + 1;
+  let cur = null, idx = -1;
+  ch.luck.forEach((L,i) => { if(age >= L.age){ cur = L; idx = i; } });
+  return { L:cur, idx, age };
+}
+
+/* ════════════════════════════════════════════════════════════
+   copy — written twice, not translated once
+   ════════════════════════════════════════════════════════════ */
+const SKY = [
+ {h:"甲", en:"The Standing Pine", ko:"곧은 소나무",
+  ess:{en:"Grows in one direction: up. Principled, upright, slow to bend — the tree other people shelter under.",
+       ko:"위로만 자라는 나무. 원칙이 서 있고, 굽히는 일이 어렵다. 남들이 기대어 쉬어 가는 큰 나무."},
+  clear:{en:"When there’s room to grow and a reason to lead.", ko:"자랄 공간과 이끌 명분이 있을 때."},
+  storm:{en:"When asked to bend. Pines break before they bow.", ko:"굽히라는 요구 앞에서. 소나무는 휘기 전에 부러진다."}},
+ {h:"乙", en:"The Ivy", ko:"담쟁이",
+  ess:{en:"Bends, never breaks. Finds the crack in any wall and grows through it. Soft manner, stubborn root.",
+       ko:"휘어질 뿐 꺾이지 않는다. 어떤 벽이든 틈을 찾아 오른다. 태도는 부드럽고, 뿌리는 고집스럽다."},
+  clear:{en:"When there’s something to climb — a person, a team, a structure.", ko:"타고 오를 것이 있을 때 — 사람, 조직, 구조."},
+  storm:{en:"In open ground with nothing to hold. Ivy needs a wall.", ko:"잡을 것 없는 허허벌판에서. 덩굴에겐 벽이 필요하다."}},
+ {h:"丙", en:"The Noon Sun", ko:"한낮의 태양",
+  ess:{en:"Lights every room it enters, whether or not the room asked. Warm, public, impossible to miss.",
+       ko:"들어서는 순간 방이 밝아진다 — 방이 원했든 아니든. 따뜻하고, 공적이고, 못 본 척하기 어렵다."},
+  clear:{en:"On a stage. Any stage. Attention is photosynthesis.", ko:"무대 위에서. 어떤 무대든. 시선이 곧 광합성이다."},
+  storm:{en:"When ignored. A sun no one looks at burns hotter.", ko:"아무도 봐주지 않을 때. 외면당한 태양은 더 뜨겁게 탄다."}},
+ {h:"丁", en:"The Lantern", ko:"등불",
+  ess:{en:"One warm point of light in a dark room. Reads people finely; burns for the few, not the many.",
+       ko:"어두운 방의 따뜻한 불빛 하나. 사람을 섬세하게 읽고, 다수가 아니라 소수를 위해 탄다."},
+  clear:{en:"In close quarters — one table, deep talk, night work.", ko:"가까운 거리에서 — 한 테이블, 깊은 대화, 밤의 작업."},
+  storm:{en:"In the wind of crowds and noise. A lantern guards its flame.", ko:"군중과 소음의 바람 속에서. 등불은 제 불꽃을 지켜야 한다."}},
+ {h:"戊", en:"The Mountain", ko:"산",
+  ess:{en:"Doesn’t chase the weather; outlasts it. Steady, wide-shouldered, hard to move and harder to rush.",
+       ko:"날씨를 쫓지 않고 견딘다. 듬직하고 어깨가 넓으며, 움직이게 하기도 재촉하기도 어렵다."},
+  clear:{en:"When others panic. Crisis is home ground.", ko:"모두가 흔들릴 때. 위기는 산의 홈그라운드다."},
+  storm:{en:"When told to hurry. Mountains don’t do deadlines — they do eras.", ko:"서두르라는 말 앞에서. 산은 마감이 아니라 시대 단위로 움직인다."}},
+ {h:"己", en:"The Terraced Field", ko:"가꾼 밭",
+  ess:{en:"Quiet ground that makes other things grow. Practical, absorbent, keeps accounts nobody sees.",
+       ko:"무언가를 자라게 하는 조용한 땅. 실속 있고 흡수력이 좋으며, 아무도 모르는 장부를 마음에 적는다."},
+  clear:{en:"Tending something real — a craft, a household, a team.", ko:"실제로 무언가를 가꿀 때 — 기술, 살림, 팀."},
+  storm:{en:"When overdrawn. A field gives until the soil is gone.", ko:"내어주기만 할 때. 밭은 흙이 다할 때까지 내어준다."}},
+ {h:"庚", en:"The Anvil", ko:"무쇠",
+  ess:{en:"Raw iron — cuts clean, speaks plainer than is polite, and is forged, not bruised, by pressure.",
+       ko:"날것의 쇠 — 자를 땐 깔끔하게 자르고, 예의보다 정직이 먼저 나간다. 압력에 상하지 않고 단련된다."},
+  clear:{en:"With a hard problem and permission to swing.", ko:"어려운 문제와, 휘두를 권한이 있을 때."},
+  storm:{en:"In vague rooms where nothing gets decided. Iron rusts idle.", ko:"아무것도 결정되지 않는 흐릿한 자리에서. 쇠는 놀면 녹슨다."}},
+ {h:"辛", en:"The Cut Gem", ko:"세공된 보석",
+  ess:{en:"Small, precise, impossible to ignore. Feels flaws — in work, in words, in itself — that no one else sees.",
+       ko:"작고 정밀하며 끝내 눈에 띈다. 남들이 못 보는 흠을 — 일에서, 말에서, 스스로에게서 — 느끼는 사람."},
+  clear:{en:"When quality is the point, and someone notices.", ko:"완성도가 목적이 될 때, 그리고 알아봐 주는 이가 있을 때."},
+  storm:{en:"Under rough handling. Gems scratch deep and remember.", ko:"거칠게 다뤄질 때. 보석의 흠집은 깊고, 오래 기억된다."}},
+ {h:"壬", en:"The Open Sea", ko:"먼바다",
+  ess:{en:"Deep, moving, hard to map. Absorbs everything, reveals little, always has a further horizon.",
+       ko:"깊고, 흐르고, 지도에 담기 어렵다. 무엇이든 받아들이고 좀처럼 드러내지 않으며, 언제나 더 먼 수평선이 있다."},
+  clear:{en:"On the move — new ports, big questions, room to run.", ko:"움직일 때 — 새 항구, 큰 질문, 달릴 수 있는 넓이."},
+  storm:{en:"When dammed. Standing still is the one thing the sea can’t do.", ko:"가로막힐 때. 고여 있는 것만은 바다가 할 줄 모른다."}},
+ {h:"癸", en:"The Night Rain", ko:"밤비",
+  ess:{en:"Falls quietly, soaks in everywhere, and by morning everything has changed. Intuition dressed as small talk.",
+       ko:"소리 없이 내려 어디에나 스며들고, 아침이면 모든 것이 달라져 있다. 직관을 잡담처럼 흘리는 사람."},
+  clear:{en:"Working unseen — research, care, long games.", ko:"보이지 않는 곳에서 일할 때 — 연구, 돌봄, 긴 게임."},
+  storm:{en:"Dragged into the spotlight before it’s ready to pour.", ko:"준비도 전에 조명 아래로 끌려 나올 때."}}
+];
+
+const GODW = {
+ 비겁:{en:"PARALLEL WINDS", ko:"나란한 바람",
+  year:{en:"A year of parallel winds — company in your lane. Alliances form easily; so does competition for the same air. Team up freely, but keep your wallet in your own pocket.",
+        ko:"나란한 바람의 해. 같은 방향으로 달리는 사람들이 몰려든다 — 동료도, 경쟁자도. 연대는 넉넉하게, 지갑은 각자."},
+  decade:{en:"Ten years of parallel winds. People arrive who run at your pace — partners, rivals, a scene. Identity grows by comparison here; the task is to walk out with your own name on something.",
+        ko:"나란한 바람의 10년. 내 속도로 달리는 사람들이 나타난다 — 동료, 경쟁자, 하나의 판. 비교 속에서 자아가 자라는 시기다. 과제는 그 판에서 ‘내 이름이 붙은 것’ 하나를 들고 나오는 것."},
+  today:{en:"Crowded lane today — good for teamwork, bad for bets.", ko:"오늘은 차선이 붐빈다 — 협업엔 좋고, 내기엔 나쁘다."},
+  do:{en:"team up · split the work · name your lane", ko:"협업 · 분업 · 내 차선 선언"},
+  dont:{en:"joint accounts · lending on friendship", ko:"동업 통장 · 정으로 빌려주기"}},
+ 식상:{en:"THE UPDRAFT", ko:"상승기류",
+  year:{en:"An updraft year: what’s inside wants out. Say it, ship it, show it — your voice carries further than usual. Mind the mouth on the way up.",
+        ko:"상승기류의 해. 안에 있던 것이 밖으로 나가려 한다. 말하고, 내놓고, 보여줄 것 — 평소보다 멀리 간다. 다만 올라가는 길에 입을 조심."},
+  decade:{en:"An updraft decade — the years your inner life goes public. Work becomes visible; so do opinions. What you make in these ten years introduces you for the next twenty.",
+        ko:"상승기류의 10년. 안의 것이 밖으로 나가는 시기다. 작업이 보이기 시작하고, 의견도 보이기 시작한다. 이 10년에 만든 것이 다음 20년의 명함이 된다."},
+  today:{en:"Your words carry today. Aim before speaking.", ko:"오늘은 말이 멀리 간다. 조준하고 말할 것."},
+  do:{en:"publish · launch · teach", ko:"발행 · 출시 · 가르치기"},
+  dont:{en:"burning a bridge with one good line", ko:"명언 한 방으로 다리 태우기"}},
+ 재성:{en:"HARVEST PRESSURE", ko:"수확 기압",
+  year:{en:"Harvest pressure builds — opportunities you can actually hold. The work is choosing which field to harvest, not harvesting all of them.",
+        ko:"수확 기압이 차오른다. 손에 잡히는 기회의 해. 과제는 어느 밭을 거둘지 고르는 것 — 전부 거두려다 전부 놓친다."},
+  decade:{en:"Harvest-pressure years: the world starts paying — in attention, money, obligations. Everything can be monetized, including your health. Choose the fields; fence the rest.",
+        ko:"수확 기압의 10년. 세상이 값을 치르기 시작한다 — 관심으로, 돈으로, 책임으로. 무엇이든 환금되는 시기다, 건강까지도. 거둘 밭을 고르고, 나머지엔 울타리를 칠 것."},
+  today:{en:"Money is visible today — so are impulse buys.", ko:"오늘은 돈이 잘 보인다 — 충동구매도 같이 보인다."},
+  do:{en:"price your work · close the deal", ko:"제값 부르기 · 매듭짓기"},
+  dont:{en:"spreading thin · buying dips on feeling", ko:"문어발 · 기분으로 물타기"}},
+ 관성:{en:"THE COLD FRONT", ko:"찬 기단",
+  year:{en:"A cold front of structure: rank, rules, review. The air is heavy — but cold fronts clear the sky. Stand straight and let yourself be measured.",
+        ko:"찬 기단이 들어온다. 직책, 규율, 평가의 해. 공기는 무겁지만 — 찬 기단이 지나면 하늘이 맑다. 자세를 세우고, 측정당할 것."},
+  decade:{en:"A cold-front decade: structure closes in — titles, institutions, being answerable. It can feel like weight or like spine. The difference is whether you chose the structure.",
+        ko:"찬 기단의 10년. 구조가 조여 온다 — 직함, 조직, 책임질 일들. 무게로 느껴질 수도, 등뼈로 느껴질 수도 있다. 차이는 그 구조를 내가 골랐는가에 있다."},
+  today:{en:"You’re being measured today. Posture.", ko:"오늘은 측정당하는 날. 자세."},
+  do:{en:"take the exam · the title · the audit", ko:"시험 · 직책 · 검증 받기"},
+  dont:{en:"shortcuts while being watched", ko:"보는 눈 많을 때 지름길"}},
+ 인성:{en:"HIGH COVER", ko:"높은 구름",
+  year:{en:"High cover rolls in: shelter, study, someone older holding an umbrella. A year to absorb, not perform. Refill the well.",
+        ko:"높은 구름이 덮인다. 배움과 뒷배, 우산을 들어주는 어른의 해. 보여주기보다 흡수하는 해 — 우물을 다시 채울 것."},
+  decade:{en:"High-cover years: the sky holds an umbrella — teachers, credentials, time to go deep. Slow on the surface, tectonic underneath. What you absorb now becomes instinct later.",
+        ko:"높은 구름의 10년. 하늘이 우산을 들어주는 시기 — 스승, 자격, 깊어질 시간. 겉보기엔 느리지만 밑에서는 지각이 움직인다. 지금 흡수한 것이 나중의 본능이 된다."},
+  today:{en:"Absorb today; perform tomorrow.", ko:"오늘은 흡수, 발휘는 내일."},
+  do:{en:"study · certify · rest on purpose", ko:"공부 · 자격 · 계획된 휴식"},
+  dont:{en:"mistaking shelter for arrival", ko:"그늘을 도착지로 착각하기"}}
+};
+
+/* element imagery nouns for crosswinds */
+const NOUN = {
+  목:{en:"timber", ko:"나무"}, 화:{en:"flame", ko:"불"}, 토:{en:"ground", ko:"땅"},
+  금:{en:"blade", ko:"쇠"}, 수:{en:"rain", ko:"비"}
+};
+const GEN_LINE = {
+  "수목":{en:"rain feeds the pine — quiet, and certain.", ko:"비가 나무를 키운다 — 조용히, 그러나 확실하게."},
+  "목화":{en:"timber feeds the flame — a reason to burn.", ko:"나무가 불을 살린다 — 타오를 이유를 준다."},
+  "화토":{en:"flame warms the ground — a world made fertile.", ko:"불이 땅을 데운다 — 세계가 비옥해진다."},
+  "토금":{en:"ground bears the metal — an edge given a place to form.", ko:"땅에서 쇠가 난다 — 날이 설 자리가 생긴다."},
+  "금수":{en:"cold metal gathers the rain — depth given a shape.", ko:"찬 쇠끝에 물이 맺힌다 — 깊이가 형태를 얻는다."}
+};
+const CTL_LINE = {
+  "목토":{en:"roots break the ground — bracing, occasionally invasive.", ko:"뿌리가 땅을 파고든다 — 붙잡아 주지만, 때로 침범한다."},
+  "토수":{en:"banks channel the river — the flood is given a direction.", ko:"둑이 강물을 이끈다 — 범람이 방향을 얻는다."},
+  "수화":{en:"rain meets the flame — tempering it, or putting it out.", ko:"비가 불을 만난다 — 식혀 주거나, 꺼뜨리거나."},
+  "화금":{en:"flame works the metal — heat that shapes, or melts.", ko:"불이 쇠를 벼린다 — 빚는 열이 되거나, 녹이는 열이 되거나."},
+  "금목":{en:"the blade prunes the tree — it grows better, if cut with care.", ko:"칼이 가지를 친다 — 조심히 자르면, 더 잘 자란다."}
+};
+const REL_COPY = {
+  feed:{good:{en:"Effortless generosity in one direction; the fed one flourishes visibly.", ko:"한쪽으로 흐르는 수월한 베풂. 받는 쪽은 눈에 띄게 자란다."},
+        watch:{en:"The feeder runs dry unless something flows back. Schedule the return current.", ko:"돌아오는 흐름이 없으면 주는 쪽이 마른다. 되돌아오는 물길을 미리 설계할 것."}},
+  ctrl:{good:{en:"Clear roles — one sets terms, one is refined under them. Productive, when consented to.", ko:"역할이 선명하다 — 한쪽이 틀을 잡고, 한쪽이 그 안에서 다듬어진다. 합의만 있다면 생산적이다."},
+        watch:{en:"Terms can turn into pressure. Check the temperature more often than feels necessary.", ko:"틀은 쉽게 압력이 된다. 필요하다 싶은 것보다 자주 온도를 확인할 것."}},
+  same:{good:{en:"Instant understanding; no translation needed, ever.", ko:"즉각적인 이해. 통역이 필요 없는 사이."},
+        watch:{en:"Identical blind spots. When you both feel sure, find a third sky.", ko:"사각지대까지 똑같다. 둘 다 확신이 들 때, 세 번째 하늘을 찾아갈 것."}}
+};
+
+/* storm gauges */
+const GAUGE_DEF = [
+ {key:"nerve", en:"COLD NERVE", ko:"담력",
+  hi:{en:"comfortable in rough air — risk reads as information", ko:"난기류가 익숙하다 — 위험이 정보로 읽히는 타입"},
+  lo:{en:"prefers instruments to instinct — and that’s a strategy", ko:"감보다 계기판을 믿는 타입 — 그것도 전략이다"}},
+ {key:"ignition", en:"IGNITION", ko:"점화 속도",
+  hi:{en:"acts on the first signal; brilliant early, expensive late", ko:"첫 신호에 움직인다 — 초반엔 빛나고, 후반엔 비싸진다"},
+  lo:{en:"slow to spark; misses tops and bottoms alike, on purpose", ko:"불이 늦게 붙는다 — 꼭지도 바닥도 놓치는 대신, 안전하다"}},
+ {key:"hold", en:"HOLDING POWER", ko:"버티는 힘",
+  hi:{en:"can sit through a drawdown without narrating it hourly", ko:"하락 구간을 시간 단위로 중계하지 않고 견딜 수 있다"},
+  lo:{en:"holds positions the way kettles hold steam", ko:"주전자가 김을 참듯 포지션을 참는다 — 오래는 못 간다"}},
+ {key:"scan", en:"WEATHER EYE", ko:"기회 감지",
+  hi:{en:"sees openings early — the risk is seeing too many", ko:"틈을 일찍 본다 — 문제는 너무 많이 보인다는 것"},
+  lo:{en:"narrow field of view, deep focus; fewer, better shots", ko:"시야는 좁고 초점은 깊다 — 드물게, 그러나 제대로 쏜다"}},
+ {key:"anchor", en:"DRY POWDER", ko:"곳간 단속",
+  hi:{en:"keeps reserves on principle; boring, and usually right", ko:"원칙적으로 실탄을 남긴다 — 재미없고, 대체로 옳다"},
+  lo:{en:"all-in feels tidy; keep a rule between you and the button", ko:"몰빵이 깔끔하게 느껴진다 — 버튼과 나 사이에 규칙을 세워 둘 것"}}
+];
+const PROTO = {
+ 비겁:{storm:{en:"In a storm you look sideways — what is everyone else doing? Rule: decide your exit before you check the crowd.",
+              ko:"폭풍이 오면 당신은 옆을 본다 — 다들 어떻게 하나. 규칙: 남들을 확인하기 전에 내 출구부터 정할 것."},
+       calm:{en:"In fair weather, don’t match a rival’s position size just because it’s theirs.",
+              ko:"맑은 날엔, 경쟁자의 베팅 크기를 ‘그 사람 것이라서’ 따라가지 말 것."}},
+ 식상:{storm:{en:"In a storm you want to do something. Rule: one move per day, written down an hour before you make it.",
+              ko:"폭풍이 오면 뭐라도 하고 싶어진다. 규칙: 하루 한 수만 — 두기 한 시간 전에 적어 놓고 둘 것."},
+       calm:{en:"In fair weather, ship the idea instead of trading it. Your output is the asset.",
+              ko:"맑은 날엔 아이디어를 매매하지 말고 만들어서 내놓을 것. 당신의 자산은 산출물이다."}},
+ 재성:{storm:{en:"In a storm you see bargains everywhere. Rule: falling knives are priced like bargains too — buy from your list, not from the drop.",
+              ko:"폭풍 속에선 온통 바겐세일로 보인다. 규칙: 떨어지는 칼도 세일가처럼 보인다 — 하락을 보고 사지 말고, 목록을 보고 살 것."},
+       calm:{en:"In fair weather, take profits on schedule. The harvest doesn’t improve by being admired.",
+              ko:"맑은 날엔 정해 둔 날짜에 수확할 것. 곡식은 바라본다고 더 익지 않는다."}},
+ 관성:{storm:{en:"In a storm you follow the plan — even a bad one. Rule: pre-write the single condition that voids the plan.",
+              ko:"폭풍이 와도 당신은 계획대로 간다 — 나쁜 계획이라도. 규칙: 계획을 폐기할 단 하나의 조건을 미리 적어 둘 것."},
+       calm:{en:"In fair weather, schedule one deliberate rule-break a quarter. Keep the joints moving.",
+              ko:"맑은 날엔 분기에 한 번, 의도된 일탈을 계획할 것. 관절은 움직여야 굳지 않는다."}},
+ 인성:{storm:{en:"In a storm you read one more report. Rule: set a research deadline — the tenth opinion is the market moving without you.",
+              ko:"폭풍이 오면 보고서를 한 편 더 읽는다. 규칙: 공부에 마감을 걸 것 — 열 번째 의견을 구하는 사이 시장은 이미 움직인다."},
+       calm:{en:"In fair weather, act on the thesis you already wrote. It was good. That’s why you wrote it.",
+              ko:"맑은 날엔 이미 써 둔 논리대로 실행할 것. 그 논리는 괜찮았다. 그래서 써 둔 것이다."}}
+};
+
+/* static UI strings */
+const T = {
+ topCta:{en:"OPEN THE STATION", ko:"관측소 열기"},
+ cornerBL:{en:"EST. THREE KINGDOMS PERIOD · REBUILT 2026", ko:"삼국시대 개국 · 2026 재건"},
+ heroEyebrow:{en:"SYNOPTIC REPORT · 관측보고 № 1", ko:"관측보고 № 1 · SYNOPTIC REPORT"},
+ heroH1:{en:"You were born <em>with weather.</em>", ko:"당신은 날씨를 갖고<br><em>태어났습니다.</em>"},
+ heroLede:{en:"Saju, Korea’s twelve-hundred-year-old practice of reading time, was never fortune-telling — it was meteorology for a life. Four pillars of time: the year, month, day and hour you arrived. We rebuilt the instrument. Enter a birth; get a climate.",
+   ko:"사주는 예언이 아니라 관측이었습니다. 태어난 해·월·일·시 — 네 개의 기둥으로 시간을 읽는, 천이백 년 된 계기판. 그 계기판을 다시 만들었습니다. 생일을 넣으면, 기후가 나옵니다."},
+ consoleTitle:{en:"STATION INTAKE · 관측 입력", ko:"관측 입력 · STATION INTAKE"},
+ labDate:{en:"DATE OF ARRIVAL · 도착일", ko:"도착일 (생년월일)"},
+ labHour:{en:"HOUR · 시각", ko:"태어난 시각"},
+ labSex:{en:"SEASON DIRECTION · 대운", ko:"대운 방향"},
+ sexM:{en:"M · 남", ko:"남"}, sexF:{en:"F · 여", ko:"여"},
+ goBtn:{en:"CHART MY SKY → 내 하늘 읽기", ko:"내 하늘 읽기 →"},
+ consoleNote:{en:"Time unknown? Leave noon. Sex is used only to set the direction your ten-year seasons run — an old rule of the calendar, nothing more.",
+   ko:"시각을 모르면 정오로 두세요. 성별은 대운의 순행·역행을 정하는 옛 역법 규칙에만 쓰입니다."},
+ specimenTxt:{en:"READING A SPECIMEN CHART — the sections below show a sample sky until you enter your own.",
+   ko:"견본 명식을 표시 중 — 아래 내용은 당신의 생일을 입력하기 전까지 예시 하늘입니다."},
+ specimenGo:{en:"enter mine ↑", ko:"내 것 입력하기 ↑"},
+ e1:{en:"STATION ID · 일간", ko:"01 관측소 신원 · 일간"},
+ h2_1:{en:"Ten skies. You were issued <em>one.</em>", ko:"하늘은 열 가지. 당신에게는 <em>하나가 발급됐다.</em>"},
+ sub1:{en:"The day you were born carries a “day master” — one of ten elemental characters. It is the sky the rest of your chart happens to. Not a personality score: a material, with weather it loves and weather it hates.",
+   ko:"태어난 날에는 ‘일간(日干)’이 있습니다 — 열 가지 글자 중 하나. 명식의 모든 날씨는 이 하늘 위에서 일어납니다. 성격 점수가 아니라 하나의 물성입니다. 좋아하는 날씨와 싫어하는 날씨가 있는."},
+ rowClear:{en:"CLEAR SKIES", ko:"맑음"},
+ rowStorm:{en:"STORM WARNING", ko:"주의보"},
+ peeking:{en:"Peeking at another sky.", ko:"다른 하늘을 구경하는 중."},
+ returnMine:{en:"return to mine →", ko:"내 하늘로 →"},
+ stripLabel:{en:"THE FULL ISSUE — TAP TO PEEK · 열 가지 하늘", ko:"열 가지 하늘 전부 — 눌러서 구경"},
+ e2:{en:"STATION READOUT · 원국", ko:"02 계기판 · 원국"},
+ h2_2:{en:"The instrument panel <em>you arrived with.</em>", ko:"태어날 때 들고 온 <em>계기판.</em>"},
+ sub2:{en:"Eight characters — two per pillar — and the balance of five forces running through them. Where the needle leans is where your weather comes from.",
+   ko:"여덟 글자 — 기둥마다 둘 — 그리고 그 사이를 흐르는 다섯 힘의 균형. 바늘이 기운 쪽에서 당신의 날씨가 옵니다."},
+ pillarsTitle:{en:"FOUR PILLARS · 사주팔자", ko:"사주팔자 · 네 기둥"},
+ forcesTitle:{en:"FIVE FORCES · 오행 분포", ko:"오행 분포 · 다섯 힘"},
+ e3:{en:"LONG-RANGE · 대운", ko:"03 장기 예보 · 대운"},
+ h2_3:{en:"Life runs in <em>ten-year seasons.</em>", ko:"삶에는 <em>10년짜리 계절</em>이 분다."},
+ sub3:{en:"Every decade, the prevailing system over your sky changes. This is the part horoscopes never had: a forecast with a timetable. Tap a season to read it.",
+   ko:"10년마다 당신 하늘의 주풍(主風)이 바뀝니다. 별자리 운세에는 없던 것 — 시간표가 있는 예보. 계절을 눌러 읽어 보세요."},
+ e4:{en:"SHORT-RANGE · 세운과 오늘", ko:"04 단기 예보 · 세운과 오늘"},
+ h2_4:{en:"This year’s front, <em>and today’s.</em>", ko:"올해의 전선, <em>그리고 오늘의.</em>"},
+ sub4:{en:"Inside each season, years arrive like weather systems — and days like weather. Same instrument, shorter range. No scores out of a hundred; just what’s moving in, and what to do about it.",
+   ko:"계절 안에서 해는 기단처럼, 하루는 날씨처럼 옵니다. 같은 계기, 더 짧은 사거리. 100점 만점 점수는 없습니다 — 무엇이 들어오고 있고, 어떻게 맞을지만."},
+ fxTodayLab:{en:"TODAY", ko:"오늘"},
+ e5:{en:"CROSSWINDS · 궁합", ko:"05 기단 충돌 · 궁합"},
+ h2_5:{en:"When two skies <em>share a border.</em>", ko:"두 하늘이 <em>국경을 맞대면.</em>"},
+ sub5:{en:"Compatibility here isn’t a percentage. It’s a weather interaction: one sky feeds the other, cools it, shapes it, or mirrors it. Enter someone’s date and see what happens at the border.",
+   ko:"여기서 궁합은 퍼센트가 아닙니다. 기상 현상입니다 — 한 하늘이 다른 하늘을 키우거나, 식히거나, 빚거나, 그대로 비춥니다. 상대의 생일을 넣고 국경에서 무슨 일이 나는지 보세요."},
+ xLabDate:{en:"THEIR DATE · 상대의 생일", ko:"상대의 생년월일"},
+ xLabName:{en:"CALL THEM · 호칭 (OPTIONAL)", ko:"호칭 (선택)"},
+ xGo:{en:"RUN THE BORDER → 기단 충돌", ko:"기단 충돌 실행 →"},
+ xNote:{en:"Day-sky to day-sky. The full front analysis — month pillars, branch chemistry — is the deep report.",
+   ko:"일간 대 일간의 약식 분석입니다. 월주·지지 합충까지 보는 전면 분석은 심화 리포트에서."},
+ meetEmpty:{en:"TWO STATIONS REQUIRED<br>·<br>enter a second birth to run the interaction",
+   ko:"두 개의 관측소가 필요합니다<br>·<br>상대의 생일을 입력하면 충돌을 실행합니다"},
+ meetRow1:{en:"THE SYSTEM", ko:"기상 현상"},
+ meetRow2:{en:"FAIR WEATHER", ko:"맑을 때"},
+ meetRow3:{en:"ADVISORY", ko:"주의보"},
+ e6:{en:"STORM PROTOCOL · 투자 기질", ko:"06 폭풍 수칙 · 투자 기질"},
+ h2_6:{en:"How you behave <em>in bad weather.</em>", ko:"궂은 날, 당신은 <em>어떻게 움직이는가.</em>"},
+ sub6:{en:"Not stock picks — never stock picks. Your chart describes a temperament: what you do when markets, careers, or plans hit turbulence. Know the reflex; write the rule before the storm.",
+   ko:"종목 추천이 아닙니다 — 영원히 아닙니다. 명식이 말하는 것은 기질입니다. 시장이, 커리어가, 계획이 난기류를 만났을 때 당신이 보이는 반사 신경. 반사를 알고, 폭풍 전에 규칙을 적어 두세요."},
+ gaugesTitle:{en:"TEMPERAMENT GAUGES · 계기판", ko:"기질 계기판"},
+ protoTag1:{en:"YOUR STORM RULE · 폭풍 수칙", ko:"당신의 폭풍 수칙"},
+ protoTag2:{en:"YOUR FAIR-WEATHER RULE · 맑은 날 수칙", ko:"당신의 맑은 날 수칙"},
+ stormDisclaim:{en:"TEMPERAMENT, NOT PREDICTION. NOTHING HERE IS INVESTMENT ADVICE — IT IS A MIRROR WITH A BAROMETER GLUED TO IT.",
+   ko:"기질 분석이지 예측이 아닙니다. 어떤 내용도 투자 자문이 아닙니다 — 이것은 기압계가 붙은 거울입니다."},
+ e7:{en:"BACKCAST · 지난 날씨", ko:"07 사후 관측 · 지난 날씨"},
+ h2_7:{en:"Forecasting works <em>backwards too.</em>", ko:"예보는 <em>거꾸로도</em> 됩니다."},
+ sub7:{en:"Scrub to any year you’ve lived. See the system that was over you, and write down what actually happened. Your log becomes the station’s memory — and the proof, either way.",
+   ko:"살아온 어떤 해로든 스크럽해 보세요. 그때 당신 위에 있던 기단을 확인하고, 실제로 무슨 일이 있었는지 적어 두세요. 이 일지가 관측소의 기억이 됩니다 — 그리고 어느 쪽으로든, 증거가."},
+ bcNoteLab:{en:"WHAT ACTUALLY HAPPENED · 그해의 기록", ko:"실제로 있었던 일 · 그해의 기록"},
+ bcLocal:{en:"Kept on this device only.", ko:"이 기기에만 저장됩니다."},
+ bcSave:{en:"LOG IT", ko:"기록"},
+ e8:{en:"DISPATCHES · 발행 계획", ko:"08 발행 계획 · 디스패치"},
+ h2_8:{en:"A weather service <em>publishes.</em>", ko:"기상청은 <em>발행한다.</em>"},
+ sub8:{en:"Cheongi is run like a desk, not a vending machine. What the station sends, and when:",
+   ko:"천기는 자판기가 아니라 데스크처럼 돌아갑니다. 관측소가 보내는 것들, 그리고 보내는 때:"},
+ d1t:{en:"DAILY · 06:06 KST", ko:"매일 · 오전 6시 6분"},
+ d1h:{en:"The 6:06 Forecast", ko:"6시 6분 예보"},
+ d1p:{en:"Your day’s weather in three lines, before your first meeting. One thing to try, one to sidestep, one hour that matters. No streaks, no stamps — you come back because it’s useful, or we deserve to be deleted.",
+   ko:"첫 회의 전에 도착하는 세 줄짜리 오늘 날씨. 해볼 것 하나, 피할 것 하나, 중요한 시간대 하나. 출석 도장도 연속 기록도 없습니다 — 유용해서 다시 오는 게 아니라면, 지워져도 쌉니다."},
+ d2t:{en:"24× A YEAR · ON THE SOLAR TERMS", ko:"연 24회 · 절기마다"},
+ d2h:{en:"Front Reports", ko:"전선 보고서"},
+ d2p:{en:"Dispatches on the twenty-four solar terms — when the sky actually changes gear, not on the 1st of the month. Each one reads the incoming term against your chart: what this front asks of your sky in particular.",
+   ko:"매월 1일이 아니라, 하늘이 실제로 기어를 바꾸는 스물네 절기에 발행합니다. 들어오는 절기를 당신의 명식에 대어 읽습니다 — 이 전선이 유독 당신의 하늘에 요구하는 것."},
+ d3t:{en:"ON DEMAND · MADE TO BE SENT", ko:"상시 · 보내라고 만든 것"},
+ d3h:{en:"Station Cards", ko:"관측 카드"},
+ d3p:{en:"Your sky, your season, your border-with-someone — as cards designed for the group chat. The crosswinds card has ended arguments and started at least one relationship. Send responsibly.",
+   ko:"당신의 하늘, 당신의 계절, 누군가와의 국경 — 단체방에 보내라고 디자인된 카드들. 궁합 카드는 논쟁을 끝냈고, 최소 한 커플을 성사시켰습니다. 책임감 있게 전송하세요."},
+ d4t:{en:"QUARTERLY · A FIVE-MINUTE VISIT", ko:"분기 1회 · 5분 방문"},
+ d4h:{en:"The Check-in", ko:"체크인"},
+ d4p:{en:"Four questions, once a season: what changed, what looms, what you decided, what it cost. The station reads your next year against your actual life — because the same sky over a different life is different weather.",
+   ko:"계절마다 네 가지 질문: 무엇이 달라졌나, 무엇이 다가오나, 무엇을 결정했나, 그 값은 무엇이었나. 관측소는 당신의 실제 삶에 대어 다음 해를 읽습니다 — 같은 하늘도 다른 삶 위에서는 다른 날씨니까."},
+ epiQuote:{en:"“천기누설 — <em>leaking heaven’s timing.</em> For centuries that was the crime. We’re a newsroom. Leaking is the job.”",
+   ko:"“천기누설(天機漏洩) — 하늘의 때를 흘리는 죄. 수백 년 동안 그건 죄목이었다. 우리는 신문사다. <em>흘리는 게 직업이다.</em>”"},
+ epiCite:{en:"CHEONGI · AN INNER WEATHER SERVICE BY SEOUL ECONOMIC DAILY", ko:"천기 · 서울경제신문의 내면 기상 서비스"},
+ foot1:{en:"Cheongi is an instrument for self-reflection, built on the classical four-pillar calendar. It forecasts weather, not events; it never replaces your judgment, your doctor, or your risk tolerance. Storm Protocol is temperament analysis and is not investment advice.",
+   ko:"천기는 고전 사주 역법 위에 세운 자기 이해의 도구입니다. 사건이 아니라 날씨를 예보하며, 당신의 판단·주치의·위험 감수 성향을 대신하지 않습니다. ‘폭풍 수칙’은 기질 분석이며 투자 자문이 아닙니다."},
+ foot2:{en:"Prototype ephemeris: solar terms are approximated to the calendar day; readings use day-granularity pillars. Production uses the full 만세력 almanac.",
+   ko:"프로토타입 역법 안내: 절기는 날짜 단위 근사값이며, 판독은 일 단위 기둥을 사용합니다. 정식판은 만세력 전체 데이터를 씁니다."},
+ h1Season:{en:"season", ko:"계절"},
+ yearOfSeason:{en:(n,tot)=>`YEAR ${n} OF ${tot}`, ko:(n)=>`${n}년째`},
+ youAreHere:{en:"YOU ARE HERE", ko:"현재 위치"},
+ earlySky:{en:"EARLY SKY", ko:"유년의 하늘"},
+ ages:{en:(a,b)=>`AGES ${a}–${b}`, ko:(a,b)=>`${a}–${b}세`},
+ under:{en:"UNDER", ko:"주풍"},
+ doLab:{en:"TRY", ko:"해볼 것"},
+ dontLab:{en:"SIDESTEP", ko:"피할 것"},
+ theYear:{en:"THE YEAR", ko:"올해"},
+ dayMasterNote:{en:(name)=>`Both characters of the day pillar — your day master rides the ${name}.`, ko:(name)=>`일주(日柱)의 두 글자 — 당신의 일간이 ${name} 위에 있습니다.`},
+ leans:{en:(hi,lo)=>`The needle leans <b class="el" style="color:${EL[hi].css}">${EL[hi].en} ${EL[hi].h}</b> and runs light on <b class="el" style="color:${EL[lo].css}">${EL[lo].en} ${EL[lo].h}</b>. Strong forces are your default weather; the light one is the import you’ll spend a lifetime sourcing.`,
+        ko:(hi,lo)=>`바늘은 <b class="el" style="color:${EL[hi].css}">${EL[hi].ko}(${EL[hi].h})</b> 쪽으로 기울었고, <b class="el" style="color:${EL[lo].css}">${EL[lo].ko}(${EL[lo].h})</b>이 얕게 흐릅니다. 왕한 기운은 당신의 기본 날씨 — 얕은 기운은 평생 수입해 와야 하는 자원입니다.`},
+ pillarLabs:{en:["HOUR","DAY","MONTH","YEAR"], ko:["시","일","월","년"]},
+ pillarsMeta:{en:(ch)=>`${ch.forward?"Forward":"Reverse"}-running seasons from age ${ch.startAge} · direction set by year sign and sex, per the classical rule.`,
+              ko:(ch)=>`대운 ${ch.forward?"순행":"역행"} · ${ch.startAge}세 시작 — 연간의 음양과 성별로 방향을 정하는 고전 규칙입니다.`},
+ stationOf:{en:(g)=>`STATION ${gzH(g)}`, ko:(g)=>`${gzKo(g)} 관측소`},
+ liveLine:{en:(d,g,sky)=>`That day the sky ran <span class="gz">${gzH(g)} ${gzKo(g)}</span> — a day of <b>${sky.en}</b>.`,
+           ko:(d,g,sky)=>`그날의 하늘은 <span class="gz">${gzH(g)} ${gzKo(g)}</span> — <b>${sky.ko}</b>의 날이었습니다.`},
+ hourOpt:{en:(h,b)=>`${String(h).padStart(2,"0")}:30 · ${BR_H[b]} hour`, ko:(h,b)=>`${String(h).padStart(2,"0")}시 30분 · ${BR_H[b]}${BR[b]}시`},
+ bcMeta:{en:(y,g,L,idx,age)=>`AGE ${age} · YEAR OF ${gzH(g)} ${gzKo(g)} · SEASON: ${L?`${gzH(L.gz)} (${GODW[GROUP_OF[tenGod(CH.dayStem,L.gz.s)]].en})`:"EARLY SKY"}`,
+         ko:(y,g,L,idx,age)=>`${age}세 · ${gzKo(g)}년 · 계절: ${L?`${gzKo(L.gz)} (${GODW[GROUP_OF[tenGod(CH.dayStem,L.gz.s)]].ko})`:"유년의 하늘"}`},
+ bcRead:{en:(gw)=>`${gw.year.en}`, ko:(gw)=>`${gw.year.ko}`},
+ saved:{en:"LOGGED ✓", ko:"기록됨 ✓"},
+ borderTitle:{en:(a,b)=>`${a} × ${b}`, ko:(a,b)=>`${a} × ${b}`},
+ you:{en:"YOU", ko:"나"},
+ them:{en:"THEM", ko:"상대"}
+};
+
+/* ════════════════════════════════════════════════════════════
+   state
+   ════════════════════════════════════════════════════════════ */
+const KEY = "cheongi.v1";
+const store = { birth:"1993-10-26", hour:9, sex:"F", mine:false, lang:null, notes:{} };
+try{ const raw = localStorage.getItem(KEY); if(raw) Object.assign(store, JSON.parse(raw)); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} };
+
+let LANG = store.lang || ((navigator.language||"").toLowerCase().startsWith("ko") ? "ko" : "en");
+let CH = null;
+let peek = null;          /* index of sky type being peeked, or null */
+let seasonSel = null;     /* selected season index */
+let bcYear = 2016;
+
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tt = k => (T[k] ? T[k][LANG] : k);
+
+/* ════════════════════════════════════════════════════════════
+   renders
+   ════════════════════════════════════════════════════════════ */
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.body.dataset.lang = LANG;
+  $$("#langEn,#langKo").forEach(b => b.setAttribute("aria-pressed", String(b.id === (LANG==="ko"?"langKo":"langEn"))));
+  $$("[data-t]").forEach(n => { const k = n.dataset.t; if(T[k]) n.innerHTML = T[k][LANG]; });
+  $("#heroH1").innerHTML = tt("heroH1");
+  [["h2-1","h2_1"],["h2-2","h2_2"],["h2-3","h2_3"],["h2-4","h2_4"],["h2-5","h2_5"],["h2-6","h2_6"],["h2-7","h2_7"],["h2-8","h2_8"]]
+    .forEach(([id,k]) => { $("#"+id).innerHTML = tt(k); });
+  $("#epiQuote").innerHTML = tt("epiQuote");
+  $("#fxYearLab").textContent = tt("theYear");
+  const hourSel = $("#inHour");
+  const cur = hourSel.value || String(store.hour);
+  hourSel.innerHTML = Array.from({length:24},(_,h)=>{
+    const b = Math.floor(((h+1)%24)/2);
+    return `<option value="${h}">${T.hourOpt[LANG](h,b)}</option>`;
+  }).join("");
+  hourSel.value = cur;
+  const now = new Date();
+  $("#cornerTL").textContent = `SURFACE ANALYSIS · KST ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+}
+
+function renderLive(){
+  const d = parseDate($("#inDate").value);
+  if(!d){ $("#livePrev").innerHTML = ""; return; }
+  const g = dayGZ(d);
+  $("#livePrev").innerHTML = T.liveLine[LANG](d, g, SKY[g.s]);
+}
+
+function renderSky(){
+  const idx = (peek !== null) ? peek : CH.dayStem;
+  const s = SKY[idx];
+  const elk = STEM_EL[idx];
+  $("#skyCallsign").textContent = (peek===null)
+      ? T.stationOf[LANG](CH.D)
+      : (LANG==="ko" ? `${STEM[idx]}(${STEM_H[idx]}) 미리보기` : `SPECIMEN ${STEM_H[idx]}`);
+  $("#skyHanja").textContent = s.h;
+  $("#skyElchip").textContent = LANG==="ko"
+      ? `${EL[elk].ko} ${EL[elk].h} · ${STEM_YIN[idx] ? "음" : "양"}`
+      : `${EL[elk].en} ${EL[elk].h} · ${STEM_YIN[idx] ? "YIN" : "YANG"}`;
+  $("#skyName").childNodes[0].nodeValue = LANG==="ko" ? s.ko : s.en;
+  $("#skySub").textContent = LANG==="ko" ? s.en.toUpperCase() : s.ko;
+  $("#skyEssence").textContent = s.ess[LANG];
+  $("#skyClear").textContent = s.clear[LANG];
+  $("#skyStorm").textContent = s.storm[LANG];
+  $("#skyReturn").classList.toggle("is-on", peek !== null);
+  $$(".tchip").forEach((c,i)=>c.classList.toggle("is-me", i === CH.dayStem));
+}
+
+function renderStrip(){
+  $("#tenstrip").innerHTML = SKY.map((s,i)=>`
+    <button class="tchip${i===CH.dayStem?" is-me":""}" data-i="${i}" title="${esc(LANG==="ko"?s.ko:s.en)}">
+      <span class="tchip__h" style="color:${EL[STEM_EL[i]].css}">${s.h}</span>
+      <span class="tchip__n">${esc(LANG==="ko"?s.ko:s.en.replace(/^The /,""))}</span>
+    </button>`).join("");
+  $$(".tchip").forEach(b => b.addEventListener("click", ()=>{
+    peek = (+b.dataset.i === CH.dayStem) ? null : +b.dataset.i;
+    renderSky();
+  }));
+}
+
+function renderReadout(){
+  const P = [CH.H, CH.D, CH.M, CH.Y];
+  const labs = T.pillarLabs[LANG];
+  $("#pillars").innerHTML = P.map((g,i)=>{
+    const god = (i===1) ? (LANG==="ko"?"일간 · 나":"DAY MASTER") : GODW[GROUP_OF[tenGod(CH.dayStem, g.s)]][LANG];
+    return `<div class="pillar${i===1?" pillar--day":""}">
+      <span class="pillar__lab">${labs[i]}</span>
+      <span class="pillar__h" style="color:${EL[STEM_EL[g.s]].css}">${STEM_H[g.s]}</span>
+      <span class="pillar__h" style="color:${EL[BR_EL[g.b]].css}">${BR_H[g.b]}</span>
+      <span class="pillar__god">${esc(god)}</span>
+    </div>`;
+  }).join("");
+  $("#pillarsMeta").innerHTML = T.pillarsMeta[LANG](CH);
+
+  const total = Object.values(CH.count).reduce((a,b)=>a+b,0);
+  const order = ["목","화","토","금","수"];
+  $("#forces").innerHTML = order.map(k=>{
+    const pct = Math.round(CH.count[k]/total*100);
+    const lab = LANG==="ko" ? `${EL[k].ko} · ${NOUN[k].ko}` : `${EL[k].en}`;
+    return `<div class="force">
+      <span class="force__lab"><b style="color:${EL[k].css}">${EL[k].h}</b> ${lab}</span>
+      <span class="force__track"><span class="force__bar" style="width:${pct}%;background:${EL[k].css}"></span></span>
+      <span class="force__val">${pct}%</span>
+    </div>`;
+  }).join("");
+  const sorted = Object.entries(CH.count).sort((a,b)=>b[1]-a[1]);
+  $("#balanceRead").innerHTML = T.leans[LANG](sorted[0][0], sorted[4][0]);
+}
+
+function renderSeasons(){
+  const nowY = new Date().getFullYear();
+  const at = seasonAt(CH, nowY);
+  if(seasonSel === null) seasonSel = Math.max(0, at.idx);
+  const yearsIn = at.L ? (at.age - at.L.age + 1) : 0;
+
+  const cells = [];
+  cells.push({early:true});
+  CH.luck.forEach((L,i)=>cells.push({L, i}));
+
+  $("#band").innerHTML = cells.map(c=>{
+    if(c.early){
+      return `<button class="season" data-i="-1" aria-pressed="false" disabled style="opacity:.55;cursor:default">
+        <span class="season__age">0–${CH.startAge-1}</span>
+        <span class="season__gz" style="font-size:14px;padding:6px 0;display:block">☁</span>
+        <span class="season__god">${tt("earlySky")}</span>
+      </button>`;
+    }
+    const g = c.L.gz;
+    const grp = GROUP_OF[tenGod(CH.dayStem, g.s)];
+    const isNow = (c.i === at.idx);
+    return `<button class="season${isNow?" season--now":""}" data-i="${c.i}" aria-pressed="${c.i===seasonSel}"
+        style="border-top-color:${EL[STEM_EL[g.s]].css}">
+      ${isNow?`<span class="season__here">▾ ${tt("youAreHere")} · ${LANG==="ko"?yearsIn+"년째":"YR "+yearsIn+"/10"}</span>`:""}
+      <span class="season__age">${c.L.age}–${c.L.age+9}</span>
+      <span class="season__gz">${gzH(g)}</span>
+      <span class="season__god">${GODW[grp][LANG]}</span>
+    </button>`;
+  }).join("");
+  $$("#band .season:not([disabled])").forEach(b=>b.addEventListener("click",()=>{
+    seasonSel = +b.dataset.i; renderSeasons();
+  }));
+
+  const L = CH.luck[seasonSel];
+  if(!L){ $("#seasonRead").hidden = true; return; }
+  const g = L.gz, grp = GROUP_OF[tenGod(CH.dayStem, g.s)];
+  $("#seasonRead").hidden = false;
+  $("#srGz").textContent = gzH(g);
+  $("#srGz").style.color = EL[STEM_EL[g.s]].css;
+  $("#srMeta").textContent = `${T.ages[LANG](L.age, L.age+9)} · ${gzKo(g).toUpperCase()} · ${tt("under")} ${GODW[grp][LANG]}`;
+  $("#srTitle").textContent = LANG==="ko"
+    ? `${GODW[grp].ko}의 계절`
+    : `${GODW[grp].en.charAt(0)+GODW[grp].en.slice(1).toLowerCase()} ${tt("h1Season")}s`;
+  $("#srTxt").textContent = GODW[grp].decade[LANG];
+}
+
+function chipRow(gw){
+  return `<span class="chip chip--do">▲ ${tt("doLab")} — ${esc(gw.do[LANG])}</span>
+          <span class="chip chip--dont">▼ ${tt("dontLab")} — ${esc(gw.dont[LANG])}</span>`;
+}
+function renderForecast(){
+  const nowY = new Date().getFullYear();
+  const yg = yearGZ(nowY);
+  const ygrp = GROUP_OF[tenGod(CH.dayStem, yg.s)];
+  const ygw = GODW[ygrp];
+  $("#fxYearNum").textContent = String(nowY);
+  $("#fxYearGz").textContent = gzH(yg);
+  $("#fxYearGz").style.color = EL[STEM_EL[yg.s]].css;
+  $("#fxYearSys").textContent = ygw[LANG];
+  $("#fxYearSys").style.color = EL[STEM_EL[yg.s]].css;
+  $("#fxYearTxt").textContent = ygw.year[LANG];
+  $("#fxYearChips").innerHTML = chipRow(ygw);
+
+  const today = new Date();
+  const tg = dayGZ(today);
+  const tgrp = GROUP_OF[tenGod(CH.dayStem, tg.s)];
+  const tgw = GODW[tgrp];
+  $("#fxTodayNum").textContent = `${String(today.getMonth()+1).padStart(2,"0")}.${String(today.getDate()).padStart(2,"0")}`;
+  $("#fxTodayGz").textContent = gzH(tg);
+  $("#fxTodayGz").style.color = EL[STEM_EL[tg.s]].css;
+  $("#fxTodaySys").textContent = tgw[LANG];
+  $("#fxTodaySys").style.color = EL[STEM_EL[tg.s]].css;
+  $("#fxTodayTxt").textContent = tgw.today[LANG];
+  $("#fxTodayChips").innerHTML = chipRow(tgw);
+}
+
+function renderCross(){
+  const v = $("#xDate").value;
+  if(!v){ $("#meetEmpty").hidden = false; $("#meetBody").hidden = true; return; }
+  const d = parseDate(v); if(!d) return;
+  const their = dayGZ(d);
+  const meEl = CH.dayEl, themEl = STEM_EL[their.s];
+  const mySky = SKY[CH.dayStem], theirSky = SKY[their.s];
+  const name = $("#xName").value.trim();
+
+  let relKey, line, arrow;
+  if(meEl === themEl){ relKey = "same"; arrow = "∥"; line = REL_COPY.same; }
+  else if(GEN[meEl] === themEl){ relKey = "feed"; arrow = "→"; line = REL_COPY.feed; }
+  else if(GEN[themEl] === meEl){ relKey = "feed"; arrow = "←"; line = REL_COPY.feed; }
+  else if(CTL[meEl] === themEl){ relKey = "ctrl"; arrow = "⇥"; line = REL_COPY.ctrl; }
+  else { relKey = "ctrl"; arrow = "⇤"; line = REL_COPY.ctrl; }
+
+  let verdict;
+  if(relKey === "same"){
+    verdict = LANG==="ko"
+      ? `나란한 두 하늘 — 같은 날씨가 두 번 뜬다.`
+      : `Parallel skies — the same weather, twice.`;
+  } else {
+    const pair = (relKey==="feed")
+      ? (GEN[meEl]===themEl ? meEl+themEl : themEl+meEl)
+      : (CTL[meEl]===themEl ? meEl+themEl : themEl+meEl);
+    const tbl = relKey==="feed" ? GEN_LINE : CTL_LINE;
+    const img = tbl[pair];
+    const iAmSource = (relKey==="feed" ? GEN[meEl]===themEl : CTL[meEl]===themEl);
+    verdict = LANG==="ko"
+      ? `${iAmSource ? "당신의" : "상대의"} ${img.ko}`
+      : `${iAmSource ? "Your" : "Their"} ${img.en}`;
+  }
+
+  $("#meetEmpty").hidden = true; $("#meetBody").hidden = false;
+  $("#meetA").textContent = STEM_H[CH.dayStem];
+  $("#meetA").style.color = EL[meEl].css;
+  $("#meetAName").textContent = `${tt("you")} · ${LANG==="ko"?mySky.ko:mySky.en}`;
+  $("#meetB").textContent = STEM_H[their.s];
+  $("#meetB").style.color = EL[themEl].css;
+  $("#meetBName").textContent = `${name ? name : tt("them")} · ${LANG==="ko"?theirSky.ko:theirSky.en}`;
+  $("#meetArrow").textContent = arrow;
+  $("#meetVerdict").textContent = verdict;
+  $("#meetSys").textContent = LANG==="ko"
+    ? {same:"평행 기단 — 동질", feed:"생(生) — 한쪽이 한쪽을 기른다", ctrl:"극(剋) — 한쪽이 한쪽을 빚는다"}[relKey]
+    : {same:"PARALLEL MASSES — twin systems", feed:"FEEDING CURRENT — one sky grows the other", ctrl:"SHAPING FRONT — one sky sets the other’s form"}[relKey];
+  $("#meetGood").textContent = line.good[LANG];
+  $("#meetWatch").textContent = line.watch[LANG];
+}
+
+function renderStorm(){
+  const g = CH.gods;
+  const grp = {비겁:g.비견+g.겁재, 식상:g.식신+g.상관, 재성:g.편재+g.정재, 관성:g.편관+g.정관, 인성:g.편인+g.정인};
+  const tot = Object.values(grp).reduce((a,b)=>a+b,0) || 1;
+  const p = k => grp[k]/tot;
+
+  const raw = {
+    nerve:    p("재성")*0.9 + p("식상")*0.5 + (g.겁재)/tot*0.8,
+    ignition: (g.상관+g.겁재+g.편재)/tot*1.3,
+    hold:     p("인성")*0.9 + (g.정관+g.비견)/tot*0.7,
+    scan:     p("식상")*0.7 + (g.편재+g.편인)/tot*0.9,
+    anchor:   p("관성")*0.8 + (g.정재+g.정인)/tot*0.75
+  };
+  const scale = v => Math.max(8, Math.min(96, Math.round(v*230)));
+
+  $("#gauges").innerHTML = GAUGE_DEF.map(def=>{
+    const v = scale(raw[def.key]);
+    const note = (v >= 50 ? def.hi : def.lo)[LANG];
+    return `<div class="gauge">
+      <div class="gauge__top">
+        <span class="gauge__lab">${LANG==="ko"?def.ko:def.en} <span style="color:var(--faint)">· ${LANG==="ko"?def.en:def.ko}</span></span>
+        <span class="gauge__val">${v}</span>
+      </div>
+      <div class="gauge__track"><span class="gauge__bar" style="width:${v}%"></span></div>
+      <p class="gauge__note">${esc(note)}</p>
+    </div>`;
+  }).join("");
+
+  const top = Object.entries(grp).sort((a,b)=>b[1]-a[1])[0][0];
+  $("#protoStorm").textContent = PROTO[top].storm[LANG];
+  $("#protoCalm").textContent = PROTO[top].calm[LANG];
+}
+
+function renderBackcast(){
+  const by = CH.birth.getFullYear();
+  const nowY = new Date().getFullYear();
+  const sl = $("#bcSlider");
+  sl.min = by; sl.max = nowY;
+  if(bcYear < by || bcYear > nowY) bcYear = Math.max(by, Math.min(nowY, by + Math.floor((nowY-by)*0.66)));
+  sl.value = bcYear;
+  $("#bcYear").textContent = bcYear;
+  const g = yearGZ(bcYear);
+  const at = seasonAt(CH, bcYear);
+  $("#bcMeta").textContent = T.bcMeta[LANG](bcYear, g, at.L, at.idx, at.age);
+  const grp = GROUP_OF[tenGod(CH.dayStem, g.s)];
+  $("#bcRead").textContent = T.bcRead[LANG](GODW[grp]);
+  $("#bcText").value = store.notes[bcYear] || "";
+  $("#lognotes").innerHTML = Object.entries(store.notes)
+    .sort((a,b)=>b[0]-a[0]).slice(0,6)
+    .map(([y,txt])=>`<div class="lognote"><span class="yr">${y}</span><span>${esc(txt)}</span></div>`).join("");
+}
+
+function parseDate(v){
+  if(!v) return null;
+  const [y,m,d] = v.split("-").map(Number);
+  if(!y || !m || !d || y < 1900) return null;
+  return new Date(y, m-1, d, +($("#inHour").value||12), 30);
+}
+
+function rebuild(){
+  const d = parseDate($("#inDate").value);
+  if(!d) return;
+  CH = buildChart(d, store.sex);
+  peek = null; seasonSel = null;
+  renderSky(); renderStrip(); renderReadout(); renderSeasons();
+  renderForecast(); renderCross(); renderStorm(); renderBackcast();
+}
+
+function renderAll(){
+  applyStatic(); renderLive();
+  if(CH){ renderSky(); renderStrip(); renderReadout(); renderSeasons(); renderForecast(); renderCross(); renderStorm(); renderBackcast(); }
+}
+
+/* ════════════════════════════════════════════════════════════
+   wiring
+   ════════════════════════════════════════════════════════════ */
+$("#langEn").addEventListener("click", ()=>{ LANG="en"; store.lang="en"; save(); renderAll(); });
+$("#langKo").addEventListener("click", ()=>{ LANG="ko"; store.lang="ko"; save(); renderAll(); });
+$$("#sexM,#sexF").forEach(b=>b.addEventListener("click", ()=>{
+  store.sex = b.dataset.sex; save();
+  $$("#sexM,#sexF").forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+  if(store.mine) rebuild();
+}));
+$("#inDate").addEventListener("input", renderLive);
+$("#inHour").addEventListener("input", renderLive);
+$("#goBtn").addEventListener("click", ()=>{
+  const d = parseDate($("#inDate").value); if(!d) return;
+  store.birth = $("#inDate").value; store.hour = +$("#inHour").value; store.mine = true; save();
+  rebuild();
+  $("#specimen").classList.remove("is-on");
+  document.getElementById("s-id").scrollIntoView({behavior:"smooth"});
+});
+$("#topCta").addEventListener("click", ()=>document.getElementById("sky-hero").scrollIntoView({behavior:"smooth"}));
+$("#specimenGo").addEventListener("click", ()=>document.getElementById("sky-hero").scrollIntoView({behavior:"smooth"}));
+$("#skyReturnBtn").addEventListener("click", ()=>{ peek = null; renderSky(); });
+$("#xGo").addEventListener("click", renderCross);
+$("#bcSlider").addEventListener("input", e=>{ bcYear = +e.target.value; renderBackcast(); });
+$("#bcSave").addEventListener("click", ()=>{
+  const txt = $("#bcText").value.trim();
+  if(txt) store.notes[bcYear] = txt; else delete store.notes[bcYear];
+  save(); renderBackcast();
+  const b = $("#bcSave"); const old = b.textContent; b.textContent = tt("saved");
+  setTimeout(()=>{ b.textContent = tt("bcSave"); }, 1200);
+});
+
+/* reveal on scroll */
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("is-in"); io.unobserve(e.target); } }),{threshold:.12});
+$$(".rv").forEach(n=>io.observe(n));
+
+/* ════════════════════════════════════════════════════════════
+   hero isobars — marching squares over drifting pressure blobs
+   ════════════════════════════════════════════════════════════ */
+(function(){
+  const cv = $("#iso"), ctx = cv.getContext("2d");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W=0, H=0, dpr=1, raf=null, t=Math.random()*100;
+  const blobs = Array.from({length:5},(_,i)=>({
+    a:.9+Math.random()*.7, sx:.28+Math.random()*.2,
+    ox:Math.random()*6.28, oy:Math.random()*6.28,
+    vx:.05+Math.random()*.06, vy:.04+Math.random()*.05,
+    rx:.34+Math.random()*.14, ry:.3+Math.random()*.16
+  }));
+  function size(){
+    dpr = Math.min(2, window.devicePixelRatio||1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function field(x,y,tm){
+    let v = y*1.15;
+    for(const b of blobs){
+      const bx = .5 + b.rx*Math.cos(tm*b.vx + b.ox);
+      const by = .5 + b.ry*Math.sin(tm*b.vy + b.oy);
+      const dx = (x-bx)/b.sx, dy = (y-by)/b.sx;
+      v += b.a*Math.exp(-(dx*dx+dy*dy));
+    }
+    return v;
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const cell = 26;
+    const nx = Math.ceil(W/cell)+1, ny = Math.ceil(H/cell)+1;
+    const grid = new Float32Array(nx*ny);
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++)
+      grid[j*nx+i] = field(i*cell/W, j*cell/H, t);
+    const levels = 11;
+    for(let li=0; li<levels; li++){
+      const iso = .35 + li*.22;
+      const major = (li%4===2);
+      ctx.strokeStyle = major ? "rgba(43,94,140,.30)" : "rgba(43,94,140,.14)";
+      ctx.lineWidth = major ? 1.2 : 1;
+      ctx.beginPath();
+      for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+        const a=grid[j*nx+i], b=grid[j*nx+i+1], c=grid[(j+1)*nx+i+1], d=grid[(j+1)*nx+i];
+        const x=i*cell, y=j*cell;
+        const pts=[];
+        if((a<iso)!==(b<iso)) pts.push([x+cell*(iso-a)/(b-a), y]);
+        if((b<iso)!==(c<iso)) pts.push([x+cell, y+cell*(iso-b)/(c-b)]);
+        if((d<iso)!==(c<iso)) pts.push([x+cell*(iso-d)/(c-d), y+cell]);
+        if((a<iso)!==(d<iso)) pts.push([x, y+cell*(iso-a)/(d-a)]);
+        if(pts.length>=2){ ctx.moveTo(pts[0][0],pts[0][1]); ctx.lineTo(pts[1][0],pts[1][1]);
+          if(pts.length===4){ ctx.moveTo(pts[2][0],pts[2][1]); ctx.lineTo(pts[3][0],pts[3][1]); } }
+      }
+      ctx.stroke();
+    }
+  }
+  let last=0;
+  function loop(ts){
+    raf = requestAnimationFrame(loop);
+    if(ts-last < 50) return;
+    t += (ts-last)/1000 * .6; last = ts;
+    draw();
+  }
+  size(); draw();
+  if(!reduced) raf = requestAnimationFrame(loop);
+  window.addEventListener("resize", ()=>{ size(); draw(); });
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.hidden){ if(raf) cancelAnimationFrame(raf), raf=null; }
+    else if(!reduced && !raf) raf = requestAnimationFrame(loop);
+  });
+})();
+
+/* ════════════════════════════════════════════════════════════
+   boot — specimen chart on load, user chart after intake
+   ════════════════════════════════════════════════════════════ */
+$("#inDate").value = store.birth;
+applyStatic();
+$("#inHour").value = String(store.hour);
+$$("#sexM,#sexF").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.sex===store.sex)));
+if(store.mine) $("#specimen").classList.remove("is-on");
+renderLive();
+rebuild();
+</script>
+</body>
+</html>
